@@ -76,7 +76,6 @@ class UIManager {
     $('timeLimit').addEventListener('input',()=>this.refreshContractBrief());
     $('hudAction').addEventListener('click',()=>{
       if(this.currentScreen==='aiming'){
-        if(window.__solarGetNavigationMode?.()==='manual'){window.__solarManualLaunch?.();return;}
         $('applyImpulseBtn').click();
         if($('applyImpulseBtn').textContent.includes('Применить')){$('hudAction').textContent='КОРРЕКЦИЯ';this.setScreen('game');}
       } else {

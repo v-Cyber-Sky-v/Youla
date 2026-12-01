@@ -26,10 +26,10 @@ window.addEventListener('unhandledrejection', (event) => {
   const KM_SCALE = EARTH_RADIUS / 6371;
   const STEP = 0.25;
   const planets = [
-    {key:'mercury',name:'Меркурий',orbit:387,ecc:.2056,inc:7,node:48.3,radius:0.0405,visualRadius:0.264,gm:EARTH_GM*.0553,color:'#aaa39b',phase:1.1,type:'rocky'},
-    {key:'venus',name:'Венера',orbit:723,ecc:.0068,inc:3.39,node:76.7,radius:0.101175,visualRadius:0.615,gm:EARTH_GM*.815,color:'#d8b477',phase:2,type:'venus'},
-    {key:'earth',name:'Земля',orbit:1000,ecc:.0167,inc:0,node:0,radius:0.1065,visualRadius:0.654,gm:EARTH_GM,color:'#438ee5',phase:0,type:'earth'},
-    {key:'mars',name:'Марс',orbit:1524,ecc:.0934,inc:1.85,node:49.6,radius:0.0569,visualRadius:0.348,gm:EARTH_GM*.107,color:'#c85b43',phase:2.5,type:'mars'},
+    {key:'mercury',name:'Меркурий',orbit:387,ecc:.2056,inc:7,node:48.3,radius:0.0405,visualRadius:0.088,gm:EARTH_GM*.0553,color:'#aaa39b',phase:1.1,type:'rocky'},
+    {key:'venus',name:'Венера',orbit:723,ecc:.0068,inc:3.39,node:76.7,radius:0.101175,visualRadius:0.205,gm:EARTH_GM*.815,color:'#d8b477',phase:2,type:'venus'},
+    {key:'earth',name:'Земля',orbit:1000,ecc:.0167,inc:0,node:0,radius:0.1065,visualRadius:0.218,gm:EARTH_GM,color:'#438ee5',phase:0,type:'earth'},
+    {key:'mars',name:'Марс',orbit:1524,ecc:.0934,inc:1.85,node:49.6,radius:0.0569,visualRadius:0.116,gm:EARTH_GM*.107,color:'#c85b43',phase:2.5,type:'mars'},
     {key:'jupiter',name:'Юпитер',orbit:5204,ecc:.0489,inc:1.3,node:100.5,radius:1.1928,visualRadius:2.42,gm:EARTH_GM*317.8,color:'#d5ad82',phase:.6,type:'jupiter'},
     {key:'saturn',name:'Сатурн',orbit:9533,ecc:.0565,inc:2.49,node:113.7,radius:0.973,visualRadius:1.98,gm:EARTH_GM*95.2,color:'#d8c58d',phase:2.8,type:'saturn'},
     {key:'uranus',name:'Уран',orbit:19190,ecc:.0457,inc:.77,node:74, radius:0.426,visualRadius:0.86,gm:EARTH_GM*14.5,color:'#83d9df',phase:1.4,type:'uranus'},
@@ -47,30 +47,16 @@ window.addEventListener('unhandledrejection', (event) => {
   renderer.setClearColor(0x120624, 1);
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x120624, 0.000008);
-  const ORTHO_VIEW_HEIGHT = 18000;
-  const camera = new THREE.OrthographicCamera(-ORTHO_VIEW_HEIGHT/2, ORTHO_VIEW_HEIGHT/2, ORTHO_VIEW_HEIGHT/2, -ORTHO_VIEW_HEIGHT/2, 0.01, 300000);
-  // Isometric free-navigation start pose; the camera is not parented to any world object.
-  camera.position.set(7200, 9200, 10400);
-  camera.lookAt(0, 0, 0);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 100000);
+  camera.position.set(0, 4200, 9000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.zoomSpeed = 1.15;
-  controls.screenSpacePanning = true;
-  controls.enableRotate = true;
+  controls.zoomSpeed = 1.45;
   controls.dampingFactor = 0.065;
-  controls.minDistance = 1;
+  controls.minDistance = 0.014;
   controls.maxDistance = 300000;
-  controls.minZoom = 0.025;
-  controls.maxZoom = 12000;
   controls.enablePan = true;
   controls.target.set(0, 0, 0);
-  // Desktop camera convention: RMB rotates, MMB pans; touch retains OrbitControls one-/two-finger gestures.
-  controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
-  controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
-  controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
-  controls.touches.ONE = THREE.TOUCH.ROTATE;
-  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
-  controls.update();
 
   scene.add(new THREE.AmbientLight(0x8998bb, 1.1));
   const sunLight = new THREE.PointLight(0xffffff, 2600, 0, 1.35);
@@ -177,9 +163,9 @@ window.addEventListener('unhandledrejection', (event) => {
   const captureFields={};
   for(const p of planets){
     const r=captureRadius(p),group=new THREE.Group();
-    const shell=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.012,depthWrite:false,side:THREE.DoubleSide}));
-    const outline=new THREE.Mesh(new THREE.SphereGeometry(r*1.002,24,16),new THREE.MeshBasicMaterial({color:p.color,wireframe:true,transparent:true,opacity:.035,depthWrite:false}));
-    const ring=new THREE.Mesh(new THREE.RingGeometry(r*.992,r*1.008,96),new THREE.MeshBasicMaterial({color:p.color,side:THREE.DoubleSide,transparent:true,opacity:.065,depthWrite:false}));
+    const shell=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.05,depthWrite:false,side:THREE.DoubleSide}));
+    const outline=new THREE.Mesh(new THREE.SphereGeometry(r*1.002,24,16),new THREE.MeshBasicMaterial({color:p.color,wireframe:true,transparent:true,opacity:.13,depthWrite:false}));
+    const ring=new THREE.Mesh(new THREE.RingGeometry(r*.992,r*1.008,96),new THREE.MeshBasicMaterial({color:p.color,side:THREE.DoubleSide,transparent:true,opacity:.18,depthWrite:false}));
     ring.rotation.x=-Math.PI/2;
     const marker=new THREE.Mesh(new THREE.SphereGeometry(Math.max(.12,r*.025),12,8),new THREE.MeshBasicMaterial({color:p.color}));
     marker.position.set(r,0,0);group.add(shell,outline,ring,marker);scene.add(group);captureFields[p.key]=group;
@@ -211,7 +197,7 @@ window.addEventListener('unhandledrejection', (event) => {
   }
   beltMesh.instanceMatrix.needsUpdate=true;asteroidBelt.add(beltMesh);scene.add(asteroidBelt);
 
-  const ship=new THREE.Group();ship.name='SOLAR VOYAGE / interplanetary craft';ship.scale.setScalar(0.01);scene.add(ship); // visual scale only; ship state and thrust remain in world units
+  const ship=new THREE.Group();ship.name='SOLAR VOYAGE / interplanetary craft';scene.add(ship);
   const hullMat=new THREE.MeshStandardMaterial({color:0xb7c6d8,metalness:.78,roughness:.28});
   const darkMetal=new THREE.MeshStandardMaterial({color:0x273448,metalness:.82,roughness:.35});
   const goldMat=new THREE.MeshStandardMaterial({color:0xc49a5a,metalness:.72,roughness:.3});
@@ -250,18 +236,10 @@ window.addEventListener('unhandledrejection', (event) => {
   const markerMaterial=new THREE.LineBasicMaterial({color:0xffe58a,depthTest:false,transparent:true,opacity:.98});
   for(const axis of [new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)]){const pts=[axis.clone().multiplyScalar(-7),axis.clone().multiplyScalar(7)];targetMarker.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),markerMaterial));}
   targetMarker.add(new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshBasicMaterial({color:0xffe58a,wireframe:true,depthTest:false})));targetMarker.visible=false;scene.add(targetMarker);
-  const maneuverMarker=new THREE.Group();maneuverMarker.name='impulse-navigation-marker';
-  const maneuverMarkerMat=new THREE.MeshBasicMaterial({color:0x8cecff,wireframe:true,depthTest:false});
-  maneuverMarker.add(new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),maneuverMarkerMat));
-  const maneuverMarkerRing=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,8,40),new THREE.MeshBasicMaterial({color:0xffd779,depthTest:false}));maneuverMarker.add(maneuverMarkerRing);maneuverMarkerRing.rotation.x=Math.PI/2;
-  const maneuverStem=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.18,8),new THREE.MeshBasicMaterial({color:0x8cecff,depthTest:false}));maneuverStem.position.y=.09;maneuverMarker.add(maneuverStem);maneuverMarker.visible=false;scene.add(maneuverMarker);
-  const maneuverMarkerLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x8cecff,transparent:true,opacity:.7,depthTest:false}));scene.add(maneuverMarkerLine);
-  const maneuverPlaneGuide=new THREE.LineLoop(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x8cecff,transparent:true,opacity:.25,depthTest:false}));scene.add(maneuverPlaneGuide);
-  const maneuverRaycaster=new THREE.Raycaster(),maneuverPointer=new THREE.Vector2();
 
   // Contract-route pickups and collision hazards are rebuilt for every launch.
   const missionObjects=[];
-  const state={phase:'setup',mode:'sandbox',contract:null,time:0,epochDay:300,ship:{x:100,y:0,z:0,vx:0,vy:0,vz:0},previousShip:null,trail:[],totalDv:0,fuel:7.5,timeScale:1,captureArmed:{},cameraFocus:'free',paused:false,charges:3,maxCharges:3,dragging:false,dragStart:null,dragOrigin:null,closestApproach:Infinity,bulletTime:false,previousStep:STEP,bonuses:[],hazards:[],collected:new Set(),waypointReached:false,radiation:0,damage:0,scoreMultiplier:1,navigationMode:'impulse',planeMode:'auto',planeNode:0,planeInclination:0,markerAzimuth:0,markerPlacementActive:false,markerRadius:1.1,cameraKeys:new Set(),pilot:{orientation:new THREE.Quaternion(),keys:new Set(),main:false,micro:false,initialized:false}};
+  const state={phase:'setup',mode:'sandbox',contract:null,time:0,epochDay:300,ship:{x:100,y:0,z:0,vx:0,vy:0,vz:0},previousShip:null,trail:[],totalDv:0,fuel:7.5,timeScale:1,captureArmed:{},cameraFocus:'ship',paused:false,charges:3,maxCharges:3,dragging:false,dragStart:null,dragOrigin:null,closestApproach:Infinity,bulletTime:false,previousStep:STEP,bonuses:[],hazards:[],collected:new Set(),waypointReached:false,radiation:0,damage:0,scoreMultiplier:1};
   function buildPickup(id,type,pos,value){
     const group=new THREE.Group();
     const capsule=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,5,10,1),new THREE.MeshStandardMaterial({color:type==='fuel'?0x8cffc5:type==='charge'?0xbca5ff:0x8ee8ff,metalness:.58,roughness:.24,emissive:type==='fuel'?0x164d32:type==='charge'?0x38205e:0x12465a,emissiveIntensity:1.1}));
@@ -359,56 +337,24 @@ window.addEventListener('unhandledrejection', (event) => {
   function acceleration(x,y,z,t){let ax=0,ay=0,az=0;const r=Math.max(Math.hypot(x,y,z),3),g=SUN_GM/(r*r*r);ax-=g*x;ay-=g*y;az-=g*z;const bodies=bodyPositions(state.epochDay+t);for(const p of planets){const b=bodies[p.key],dx=x-b.x,dy=y-b.y,dz=z-b.z,d=Math.max(Math.hypot(dx,dy,dz),Math.max(1.2,p.radius*.35)),f=p.gm/(d*d*d);ax-=f*dx;ay-=f*dy;az-=f*dz;}return{x:ax,y:ay,z:az};}
   function integrate(s,dt,t){const deriv=(q,tt)=>{const a=acceleration(q.x,q.y,q.z,tt);return{x:q.vx,y:q.vy,z:q.vz,vx:a.x,vy:a.y,vz:a.z};};const add=(q,k,f)=>({x:q.x+k.x*f,y:q.y+k.y*f,z:q.z+k.z*f,vx:q.vx+k.vx*f,vy:q.vy+k.vy*f,vz:q.vz+k.vz*f});const k1=deriv(s,t),k2=deriv(add(s,k1,dt/2),t+dt/2),k3=deriv(add(s,k2,dt/2),t+dt/2),k4=deriv(add(s,k3,dt),t+dt);for(const key of ['x','y','z','vx','vy','vz'])s[key]+=dt/6*(k1[key]+2*k2[key]+2*k3[key]+k4[key]);}
   function initialShip(){const day=+$('startDay').value,start=planets.find(p=>p.key===$('startPlanet').value)||planets[2],angle=start.phase+meanMotion(start)*day,planetPos=orbitalPosition(start,angle),eps=.01,pa=orbitalPosition(start,start.phase+meanMotion(start)*(day-eps)),pb=orbitalPosition(start,start.phase+meanMotion(start)*(day+eps)),planetVel=pb.sub(pa).multiplyScalar(1/(2*eps));const radial=planetPos.clone().normalize(),normal=radial.clone().cross(planetVel).normalize(),prograde=normal.clone().cross(radial).normalize(),physicalRadius=({mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:69911,saturn:58232,uranus:25362,neptune:24622}[start.key]||6371)*KM_SCALE,r=physicalRadius+(+$('orbitAlt').value)*KM_SCALE,v=Math.sqrt(start.gm/r);return{x:planetPos.x+radial.x*r,y:planetPos.y+radial.y*r,z:planetPos.z+radial.z*r,vx:planetVel.x+prograde.x*v,vy:planetVel.y+prograde.y*v,vz:planetVel.z+prograde.z*v};}
-  // Render-only clearance keeps the visually enlarged rocky bodies from hiding the spacecraft. Physics remains at the true orbital coordinates.
-  function renderedShipPosition(q,dayOverride){const day=Number.isFinite(dayOverride)?dayOverride:((state.phase==='setup'||state.phase==='aiming')?+$('startDay').value:state.epochDay+state.time);let result=new THREE.Vector3(q.x,q.y,q.z);for(const body of planets){if(!['rocky','venus','earth','mars'].includes(body.type))continue;const center=orbitalPosition(body,body.phase+meanMotion(body)*day),delta=result.clone().sub(center),distance=delta.length(),clearance=(body.visualRadius||body.radius*3)+.045;if(distance<clearance){if(distance<1e-9)delta.set(1,0,0);else delta.normalize();result.copy(center).addScaledVector(delta,clearance);}}return result;}
-  function planeFrame(q){
-    const origin=new THREE.Vector3(q.x,q.y,q.z),velocity=new THREE.Vector3(q.vx,q.vy,q.vz);
-    let normal;
-    if(state.planeMode==='manual'){
-      const node=THREE.MathUtils.degToRad(state.planeNode),inc=THREE.MathUtils.degToRad(state.planeInclination);
-      normal=new THREE.Vector3(Math.sin(node)*Math.sin(inc),Math.cos(inc),Math.cos(node)*Math.sin(inc)).normalize();
-    } else {
-      normal=origin.clone().cross(velocity);
-      if(normal.lengthSq()<1e-10)normal.set(0,1,0);else normal.normalize();
-    }
-    let prograde=velocity.clone().addScaledVector(normal,-velocity.dot(normal));
-    if(prograde.lengthSq()<1e-10){prograde.set(0,0,1).addScaledVector(normal,-normal.z);if(prograde.lengthSq()<1e-10)prograde.set(1,0,0).addScaledVector(normal,-normal.x);}
-    prograde.normalize();
-    const crossTrack=normal.clone().cross(prograde).normalize();
-    return {origin,normal,prograde,crossTrack};
-  }
-  function aimVector(q,azDeg,elDeg){
-    const frame=planeFrame(q),az=THREE.MathUtils.degToRad(azDeg),el=THREE.MathUtils.degToRad(elDeg);
-    return frame.prograde.multiplyScalar(Math.cos(az)*Math.cos(el)).add(frame.crossTrack.multiplyScalar(Math.sin(az)*Math.cos(el))).add(frame.normal.multiplyScalar(Math.sin(el))).normalize();
-  }
-  function syncMarkerVisual(q){
-    if(!q)return;
-    const frame=planeFrame(q),rad=state.markerRadius,az=THREE.MathUtils.degToRad(state.markerAzimuth),dir=frame.prograde.clone().multiplyScalar(Math.cos(az)).add(frame.crossTrack.clone().multiplyScalar(Math.sin(az))).normalize();frame.origin.copy(renderedShipPosition(q));
-    const markerPos=frame.origin.clone().addScaledVector(dir,rad);maneuverMarker.position.copy(markerPos);maneuverMarker.visible=state.phase==='aiming'||state.phase==='editing';
-    maneuverMarkerLine.geometry.dispose();maneuverMarkerLine.geometry=new THREE.BufferGeometry().setFromPoints([frame.origin,markerPos]);
-    const ringPoints=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;ringPoints.push(frame.origin.clone().addScaledVector(frame.prograde,Math.cos(a)*rad).addScaledVector(frame.crossTrack,Math.sin(a)*rad));}
-    maneuverPlaneGuide.geometry.dispose();maneuverPlaneGuide.geometry=new THREE.BufferGeometry().setFromPoints(ringPoints);maneuverPlaneGuide.visible=maneuverMarker.visible;
-    maneuverMarkerLine.visible=maneuverMarker.visible;
-  }
   function setAimPrecision(distance,radius){const miss=Math.max(0,distance-radius),mode=$('difficulty').value;const step=mode==='hard'?1:mode==='medium'?(miss<1?0.05:miss<10?0.2:1):(miss<0.25?0.0001:miss<1?0.0005:miss<3?0.002:miss<10?0.01:miss<30?0.05:miss<100?0.15:0.5);$('trajectory').step=String(step);$('elevation').step=String(step);}
   function updatePrediction(){
     if(state.phase==='setup')state.epochDay=+$('startDay').value;
     const s=state.phase==='setup'?initialShip():{...state.ship},points=[],startT=state.phase==='setup'?0:state.time;
     if(state.phase==='editing'||state.phase==='aiming'){
-      const d=aimVector(s,+$('trajectory').value,+$('elevation').value),dv=+$('impulse').value;
+      const velocity=new THREE.Vector3(s.vx,s.vy,s.vz),prograde=velocity.lengthSq()>1e-10?velocity.clone().normalize():new THREE.Vector3(1,0,0),radial=new THREE.Vector3(s.x,0,s.z).lengthSq()>1e-10?new THREE.Vector3(s.x,0,s.z).normalize():new THREE.Vector3(1,0,0),az=THREE.MathUtils.degToRad(+$('trajectory').value),el=THREE.MathUtils.degToRad(+$('elevation').value),d=prograde.multiplyScalar(Math.cos(az)*Math.cos(el)).add(radial.multiplyScalar(Math.sin(az)*Math.cos(el))).add(new THREE.Vector3(0,Math.sin(el),0)).normalize(),dv=+$('impulse').value;
       s.vx+=d.x*dv;s.vy+=d.y*dv;s.vz+=d.z*dv;
     }
-    const target=planets.find(p=>p.key===$('targetPlanet').value)||planets[3];let best={distance:Infinity,t:0,pos:null,ship:null};const predictionCount=Math.round(1250*(window.uiManager?.getPredictionMultiplier?.()||1)),predictionStride=STEP*4;
+    const target=planets.find(p=>p.key===$('targetPlanet').value)||planets[3];let best={distance:Infinity,t:0,pos:null,ship:null};const predictionCount=state.dragging?180:Math.round(1250*(window.uiManager?.getPredictionMultiplier?.()||1)),predictionStride=state.dragging?1:STEP*4;
     for(let i=0;i<predictionCount;i++){
-      const t=i*predictionStride;points.push(renderedShipPosition(s,state.epochDay+startT+t));
+      const t=i*predictionStride;points.push(new THREE.Vector3(s.x,s.y,s.z));
       const targetPos=orbitalPosition(target, target.phase+meanMotion(target)*(state.epochDay+startT+t));
       const distance=Math.hypot(s.x-targetPos.x,s.y-targetPos.y,s.z-targetPos.z);
       if(distance<best.distance)best={distance,t,pos:targetPos.clone(),ship:new THREE.Vector3(s.x,s.y,s.z)};
-      for(let j=0;j<4;j++)integrate(s,STEP,startT+(i*4+j)*STEP);
+      if(state.dragging)integrate(s,predictionStride,startT+t);else for(let j=0;j<4;j++)integrate(s,STEP,startT+(i*4+j)*STEP);
     }
     prediction.geometry.dispose();prediction.geometry=new THREE.BufferGeometry().setFromPoints(points);prediction.computeLineDistances();state.closestApproach=best.distance;const apLevel=window.uiManager?.getAutopilotLevel?.()||0;prediction.material.color.set(apLevel>0&&best.distance<captureRadius(target)*(apLevel===1?1.35:apLevel===2?2.2:1)?0x8cffb2:0xffd779);
     if(best.pos){setAimPrecision(best.distance,captureRadius(target));targetMarker.position.copy(best.pos);targetMarker.visible=true;const status=$('targetStatus');const targetName=target?.name||'выбранной планеты';if(status)status.textContent=(best.distance<captureRadius(target)?'Возможное попадание':'Ближайшее сближение')+' с '+targetName+': примерно через '+best.t.toFixed(1)+' дн., расстояние '+best.distance.toFixed(2)+' ед. масштаба. Крестик показывает положение планеты в этот момент.';}
-    syncMarkerVisual(state.phase==='setup'?initialShip():state.ship);
   }
   function updateHud(){
     $('hud-speed').textContent=Math.hypot(state.ship.vx,state.ship.vy,state.ship.vz).toFixed(3);$('hud-time').textContent=Math.floor(state.time)+' дн.';$('hud-dv').textContent=state.totalDv.toFixed(2)+' / '+state.fuel.toFixed(2);
@@ -433,19 +379,16 @@ window.addEventListener('unhandledrejection', (event) => {
     if(action){
       action.disabled=critical;
       if(critical)action.textContent='ПОМЕХИ ЭЛЕКТРОНИКИ';
-      else if(state.phase==='aiming')action.textContent=state.navigationMode==='manual'?'РУЧНОЙ СТАРТ':'ЗАПУСК';
+      else if(state.phase==='aiming')action.textContent='ЗАПУСК';
       else if(state.phase==='flying'||state.phase==='editing')action.textContent='КОРРЕКЦИЯ';
     }
     if($('tiltSlider'))$('tiltSlider').disabled=critical;
     if($('applyImpulseBtn'))$('applyImpulseBtn').disabled=critical;
-    if($('pilotMainBurn'))$('pilotMainBurn').disabled=critical;
-    if($('pilotMicroBurn'))$('pilotMicroBurn').disabled=critical;
-    document.querySelectorAll('[data-pilot-turn]').forEach(button=>button.disabled=critical);
     if($('trajectory'))$('trajectory').disabled=critical;
     if($('elevation'))$('elevation').disabled=critical;
-    if(critical){state.markerPlacementActive=false;document.body.classList.remove('marker-placement');$('markerPlaceBtn').classList.remove('active');$('markerPlaceBtn').textContent='УСТАНОВИТЬ МАРКЕР НА КАРТЕ';state.pilot.main=false;state.pilot.micro=false;}
+    if(critical&&state.dragging){state.dragging=false;controls.enabled=true;tilt.hidden=true;dragPointerId=null;}
   }
-  function resize(){const w=canvas.clientWidth||640,h=canvas.clientHeight||400;renderer.setSize(w,h,false);const aspect=w/h,halfH=ORTHO_VIEW_HEIGHT/2;camera.left=-halfH*aspect;camera.right=halfH*aspect;camera.top=halfH;camera.bottom=-halfH;camera.updateProjectionMatrix();}
+  function resize(){const w=canvas.clientWidth||640,h=canvas.clientHeight||400;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   new ResizeObserver(resize).observe(canvas);resize();
   function updatePlanetPositions(absoluteDay){
     const a=anglesAt(absoluteDay);for(const p of planets){const v=orbitalPosition(p,a[p.key]),o=planetMeshes[p.key];o.mesh.position.copy(v);o.label.position.copy(v).add(new THREE.Vector3(0,(p.visualRadius||p.radius*2)+40,0));captureFields[p.key].position.copy(v);if(p.key==='earth'){const cloud=o.mesh.getObjectByName('earth-cloud-layer');if(cloud)cloud.rotation.y+=.0009;}}
@@ -460,7 +403,7 @@ window.addEventListener('unhandledrejection', (event) => {
       o.mesh.rotation.y+=o.type==='hazard'?(o.spin||.004):.012;o.mesh.rotation.x+=o.type==='hazard'?.002:.006;
       if(o.type!=='hazard'&&o.mesh.position)o.mesh.position.y=o.baseY+Math.sin(t*1.6+missionObjects.indexOf(o))*2.2;
       if(state.collected.has(o.id))continue;
-      const physicalShipPosition=new THREE.Vector3(state.ship.x,state.ship.y,state.ship.z);if(physicalShipPosition.distanceTo(o.mesh.position)>=o.radius)continue;
+      if(ship.position.distanceTo(o.mesh.position)>=o.radius)continue;
       state.collected.add(o.id);o.mesh.visible=false;
       if(o.type==='fuel'){
         state.fuel=Math.min(100,state.fuel+o.value);$('impulse').max=Math.max(0,state.fuel-state.totalDv).toFixed(2);$('impulseHint').textContent='ТОПЛИВНАЯ КАПСУЛА · восстановлено '+o.value.toFixed(1)+' ΔV';
@@ -477,9 +420,9 @@ window.addEventListener('unhandledrejection', (event) => {
       updateHud();
     }
   }
-  function refreshTrail(){trail.geometry.dispose();trail.geometry=new THREE.BufferGeometry().setFromPoints(state.trail.map(p=>renderedShipPosition(p,Number.isFinite(p.day)?p.day:state.epochDay+state.time)));}
+  function refreshTrail(){trail.geometry.dispose();trail.geometry=new THREE.BufferGeometry().setFromPoints(state.trail.map(p=>new THREE.Vector3(p.x,p.y,p.z)));}
   function finishFlight(won,message){
-    state.phase=won?'won':'lost';state.pilot.main=false;state.pilot.micro=false;state.pilot.keys.clear();document.body.classList.add('mission-ended');document.body.classList.remove('manual-pilot-active','navigation-aiming','impulse-edit-active','marker-placement');$('resultText').className=won?'win':'lose';$('resultText').textContent=message;$('result-panel').classList.remove('hidden');
+    state.phase=won?'won':'lost';$('resultText').className=won?'win':'lose';$('resultText').textContent=message;$('result-panel').classList.remove('hidden');
     const action=$('hudAction');if(action){action.textContent=won?'МИССИЯ ВЫПОЛНЕНА':'МИССИЯ ЗАВЕРШЕНА';action.disabled=true;}
     if(won&&!state.rewardPaid){state.rewardPaid=true;const base=state.mode==='challenge'?(state.contract?.reward||1000):300;const payout=state.mode==='challenge'?Math.round(base*state.scoreMultiplier):300;window.uiManager?.addCredits?.(payout);$('resultText').textContent+=' Награда: +'+payout.toLocaleString('ru-RU')+' CR.';}
   }
@@ -502,123 +445,25 @@ window.addEventListener('unhandledrejection', (event) => {
           else if(Math.min(d,closest)<zone*.9){$('targetStatus').textContent='Перелёт: скорость относительно '+targetName+' слишком высока ('+rv.toFixed(2)+'). Нужна тормозная коррекция.';}
         }
       }
-      if(p.key!==$('startPlanet').value&&d<(p.radius*2)+0.0002){finishFlight(false,'КА потерян: столкновение с планетой '+p.name+'. Для победы нужно войти в зону захвата на безопасной относительной скорости.');return true;}
+      if(p.key!==$('startPlanet').value&&d<(p.visualRadius||p.radius*2)+0.0002){finishFlight(false,'КА потерян: столкновение с планетой '+p.name+'. Для победы нужно войти в зону захвата на безопасной относительной скорости.');return true;}
     }
     return false;
   }
-  let cameraView='iso';const cameraOffset=new THREE.Vector3(0,80,180);let menuDay=0;
-  function currentFocusPosition(){if(state.phase==='setup'&&(document.body.classList.contains('title-screen')||document.body.classList.contains('hangar-screen')))return null;if(state.cameraFocus==='free')return null;const day=(state.phase==='setup'||state.phase==='aiming')?+$('startDay').value:state.epochDay+state.time;if(state.cameraFocus==='target'){const tp=planets.find(p=>p.key===$('targetPlanet').value)||planets[3];return orbitalPosition(tp,tp.phase+meanMotion(tp)*day);}const q=(state.phase==='setup'||state.phase==='aiming')?state.ship||initialShip():state.ship;return renderedShipPosition(q);}
-  function snapCameraToFocus(){const focus=currentFocusPosition();if(!focus)return;let offset=(state.phase==='setup'||state.phase==='aiming')?new THREE.Vector3(0,18,42):cameraOffset;if(cameraView==='iso'){const L=Math.max(90,offset.length());offset.set(L*.58,L*.72,L*.58);}if(cameraView==='top'){const L=Math.max(90,offset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,offset.length());offset.set(L,L*.025,0);}controls.target.copy(focus);camera.position.copy(focus).add(offset);camera.zoom=state.phase==='setup'?1:5000;camera.updateProjectionMatrix();controls.update();}
-  window.__solarSetPaused=value=>{state.paused=!!value;};window.__solarSetTimeScale=value=>{state.timeScale=Math.max(1,Number(value)||1);};window.__solarSetCameraMode=mode=>{
-    if(mode==='system'){cameraView='system';state.cameraFocus='free';document.body.classList.remove('cockpit-view');controls.enabled=true;controls.target.set(0,0,0);camera.position.set(0,24000,24000);camera.zoom=.9;camera.up.set(0,1,0);camera.lookAt(0,0,0);camera.updateProjectionMatrix();controls.update();return;}
-    if(mode==='cockpit'){cameraView='cockpit';state.cameraFocus='free';document.body.classList.add('cockpit-view');controls.enabled=false;camera.zoom=5000;camera.updateProjectionMatrix();return;}
-    document.body.classList.remove('cockpit-view');cameraView=mode==='top'||mode==='side'?mode:'iso';state.cameraFocus='ship';controls.enabled=true;camera.up.set(0,1,0);camera.zoom=5000;camera.updateProjectionMatrix();const focus=currentFocusPosition();if(focus){let offset=cameraOffset.clone();if(cameraView==='top'){const L=Math.max(90,cameraOffset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,cameraOffset.length());offset.set(L,L*.025,0);}const dest=focus.clone().add(offset);const from=camera.position.clone(),targetFrom=controls.target.clone();let n=0;const animate=()=>{n++;const k=1-Math.pow(1-n/18,3);camera.position.copy(from).lerp(dest,k);controls.target.copy(targetFrom).lerp(focus,k);if(n<18)requestAnimationFrame(animate);};animate();}
-  };window.__solarSetSensitivity=value=>{controls.rotateSpeed=Math.max(.2,Math.min(2,Number(value)||1));};
-  const MAIN_ENGINE_DV_PER_DAY=.08,RCS_DV_PER_DAY=MAIN_ENGINE_DV_PER_DAY*.001,PILOT_TURN_RATE=.72;
-  function setNavigationMode(mode){
-    state.navigationMode=mode==='manual'?'manual':'impulse';
-    const manual=state.navigationMode==='manual';
-    if(manual&&state.markerPlacementActive)setMarkerPlacement(false);
-    if(manual&&state.phase==='flying'&&!state.pilot.initialized){const velocity=new THREE.Vector3(state.ship.vx,state.ship.vy,state.ship.vz);if(velocity.lengthSq()<1e-10)velocity.set(0,0,1);state.pilot.orientation.setFromUnitVectors(new THREE.Vector3(0,0,1),velocity.normalize());state.pilot.initialized=true;}
-    $('navManualMode').classList.toggle('selected',manual);$('navImpulseMode').classList.toggle('selected',!manual);
-    $('manualPilotPanel').hidden=!manual;
-    $('manualStartWrap').hidden=!(manual&&state.phase==='aiming');
-    $('impulse-controls').classList.toggle('hidden',manual||state.phase==='flying');
-    $('trajectoryEditActions').classList.toggle('hidden',manual||state.phase==='flying');
-    document.body.classList.toggle('manual-pilot-active',manual&&state.phase!=='setup');
-    document.body.classList.toggle('navigation-aiming',state.phase==='aiming');
-    document.body.classList.toggle('impulse-edit-active',state.phase==='editing');
-    $('flightModeHint').textContent=manual?'Ручной режим: ориентируйте корабль и управляйте тягой. Микродвигатели не расходуют заряды коррекции.':'Импульсная навигация: задайте точку маркером, проверьте прогноз и подтвердите манёвр.';
-    $('pilotStatus').textContent=manual?'РУЧНОЕ УПРАВЛЕНИЕ АКТИВНО':'ОЖИДАНИЕ КОМАНД';
-    const action=$('hudAction');if(action&&state.phase==='aiming')action.textContent=manual?'РУЧНОЙ СТАРТ':'ЗАПУСК';
-  }
-  function pilotForward(){return new THREE.Vector3(0,0,1).applyQuaternion(state.pilot.orientation).normalize();}
-  function applyPilotControls(h){
-    if(state.navigationMode!=='manual'||state.phase!=='flying'||state.radiation>=.97)return;
-    const keys=state.pilot.keys,yaw=(keys.has('d')?1:0)-(keys.has('a')?1:0),pitch=(keys.has('w')?1:0)-(keys.has('s')?1:0),roll=(keys.has('e')?1:0)-(keys.has('q')?1:0);
-    const turnMagnitude=Math.abs(yaw)+Math.abs(pitch)+Math.abs(roll);
-    if(turnMagnitude>0){
-      state.pilot.orientation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw*PILOT_TURN_RATE*h));
-      state.pilot.orientation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch*PILOT_TURN_RATE*h));
-      state.pilot.orientation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),roll*PILOT_TURN_RATE*h));
-      const attitudeCost=Math.min(Math.max(0,state.fuel-state.totalDv),RCS_DV_PER_DAY*h*turnMagnitude);state.totalDv+=attitudeCost;
-    }
-    const isMain=state.pilot.main||keys.has('space'),isMicro=state.pilot.micro||keys.has('shift');
-    let rate=isMain?MAIN_ENGINE_DV_PER_DAY:isMicro?RCS_DV_PER_DAY:0;
-    if(rate>0){const dv=Math.min(Math.max(0,state.fuel-state.totalDv),rate*h),forward=pilotForward();state.ship.vx+=forward.x*dv;state.ship.vy+=forward.y*dv;state.ship.vz+=forward.z*dv;state.totalDv+=dv;}
-    if(state.totalDv>=state.fuel-1e-8){state.pilot.main=false;state.pilot.micro=false;$('pilotStatus').textContent='ТОПЛИВО ИСЧЕРПАНО';}
-    else if(isMain)$('pilotStatus').textContent='ОСНОВНОЙ ДВИГАТЕЛЬ · ТЯГА';
-    else if(isMicro||turnMagnitude>0)$('pilotStatus').textContent='МАНЕВРОВЫЕ ДВИГАТЕЛИ · КОРРЕКЦИЯ';
-    else $('pilotStatus').textContent='ОЖИДАНИЕ КОМАНД';
-  }
-  function startManualFlight(){
-    if(state.phase!=='aiming')return;
-    const velocity=new THREE.Vector3(state.ship.vx,state.ship.vy,state.ship.vz);if(velocity.lengthSq()<1e-10)velocity.set(0,0,1);
-    state.pilot.orientation.setFromUnitVectors(new THREE.Vector3(0,0,1),velocity.normalize());state.pilot.initialized=true;state.pilot.keys.clear();state.pilot.main=false;state.pilot.micro=false;
-    state.phase='flying';setMarkerPlacement(false);maneuverMarker.visible=false;maneuverMarkerLine.visible=false;maneuverPlaneGuide.visible=false;thrustArrow.visible=false;state.trail=[{...state.ship,day:state.epochDay+state.time}];state.captureArmed=Object.fromEntries(planets.map(p=>[p.key,p.key!==$('startPlanet').value]));
-    $('setup-panel').classList.add('hidden');$('trajectoryEditActions').classList.add('hidden');$('manualStartWrap').hidden=true;
-    window.uiManager?.setScreen?.('game');state.cameraFocus='ship';setNavigationMode('manual');snapCameraToFocus();updateHud();
-  }
-  window.__solarManualLaunch=startManualFlight;window.__solarGetNavigationMode=()=>state.navigationMode;
-  $('navManualMode').addEventListener('click',()=>{if(state.phase==='editing')return;setNavigationMode('manual');});
-  $('navImpulseMode').addEventListener('click',()=>{
-    if(state.phase==='flying'&&state.navigationMode==='manual'){
-      if(window.__solarBeginCorrection?.()===false){$('pilotStatus').textContent='НЕТ ЗАРЯДОВ ДЛЯ ИМПУЛЬСНОЙ КОРРЕКЦИИ';return;}
-    } else setNavigationMode('impulse');
-  });
-  $('manualStartBtn').addEventListener('click',startManualFlight);
-  function bindHoldButton(button,activate,deactivate){
-    if(!button)return;
-    const down=e=>{e.preventDefault();activate();button.classList.add('active');try{button.setPointerCapture(e.pointerId);}catch(_){}};
-    const up=e=>{if(e)e.preventDefault();deactivate();button.classList.remove('active');};
-    button.addEventListener('pointerdown',down);button.addEventListener('pointerup',up);button.addEventListener('pointercancel',up);button.addEventListener('lostpointercapture',up);
-  }
-  bindHoldButton($('pilotMainBurn'),()=>state.pilot.main=true,()=>state.pilot.main=false);
-  bindHoldButton($('pilotMicroBurn'),()=>state.pilot.micro=true,()=>state.pilot.micro=false);
-  document.querySelectorAll('[data-pilot-turn]').forEach(button=>{
-    const map={'pitch-up':'w','pitch-down':'s','yaw-left':'a','yaw-right':'d','roll-left':'q','roll-right':'e'},key=map[button.dataset.pilotTurn];
-    bindHoldButton(button,()=>state.pilot.keys.add(key),()=>state.pilot.keys.delete(key));
-  });
-  function isTypingTarget(target){return !!target?.closest?.('input,select,textarea,[contenteditable="true"]');}
-  window.addEventListener('keydown',e=>{
-    if(isTypingTarget(e.target))return;
-    const key=e.key.toLowerCase(),manual=state.navigationMode==='manual'&&state.phase==='flying';
-    if(manual){
-      if(['w','a','s','d','q','e'].includes(key)){state.pilot.keys.add(key);e.preventDefault();}
-      if(e.code==='Space'){state.pilot.keys.add('space');e.preventDefault();}
-      if(e.key==='Shift'||e.code==='ShiftLeft'||e.code==='ShiftRight'){state.pilot.keys.add('shift');e.preventDefault();}
-    }
-    if(['arrowup','arrowdown','arrowleft','arrowright'].includes(key)||(!manual&&['w','a','s','d'].includes(key)))state.cameraKeys.add(key);
-  });
-  window.addEventListener('keyup',e=>{
-    const key=e.key.toLowerCase();state.pilot.keys.delete(key);state.cameraKeys.delete(key);
-    if(e.code==='Space')state.pilot.keys.delete('space');if(e.key==='Shift')state.pilot.keys.delete('shift');
-  });
-  window.addEventListener('blur',()=>{state.pilot.keys.clear();state.cameraKeys.clear();state.pilot.main=false;state.pilot.micro=false;});
-  function panCameraFromKeys(){
-    if(!state.cameraKeys.size)return;
-    const forward=new THREE.Vector3();camera.getWorldDirection(forward);const right=new THREE.Vector3().crossVectors(forward,camera.up).normalize();
-    const units=(camera.top-camera.bottom)/Math.max(1,canvas.clientHeight)*9,move=new THREE.Vector3();
-    if(state.cameraKeys.has('arrowleft')||state.cameraKeys.has('a'))move.addScaledVector(right,-units);if(state.cameraKeys.has('arrowright')||state.cameraKeys.has('d'))move.addScaledVector(right,units);
-    if(state.cameraKeys.has('arrowup')||state.cameraKeys.has('w'))move.addScaledVector(camera.up,units);if(state.cameraKeys.has('arrowdown')||state.cameraKeys.has('s'))move.addScaledVector(camera.up,-units);
-    camera.position.add(move);controls.target.add(move);
-  }
+  let cameraView='ship';const cameraOffset=new THREE.Vector3(0,80,180);let menuDay=0;
+  function currentFocusPosition(){if(state.phase==='setup'&&(document.body.classList.contains('title-screen')||document.body.classList.contains('hangar-screen')))return null;if(state.cameraFocus==='free')return null;const day=(state.phase==='setup'||state.phase==='aiming')?+$('startDay').value:state.epochDay+state.time;if(state.cameraFocus==='target'){const tp=planets.find(p=>p.key===$('targetPlanet').value)||planets[3];return orbitalPosition(tp,tp.phase+meanMotion(tp)*day);}const q=(state.phase==='setup'||state.phase==='aiming')?state.ship||initialShip():state.ship;return new THREE.Vector3(q.x,q.y,q.z);}
+  function snapCameraToFocus(){const focus=currentFocusPosition();if(!focus)return;let offset=(state.phase==='setup'||state.phase==='aiming')?new THREE.Vector3(0,18,42):cameraOffset;if(cameraView==='top'){const L=Math.max(90,offset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,offset.length());offset.set(L,L*.025,0);}controls.target.copy(focus);camera.position.copy(focus).add(offset);controls.update();}
+  window.__solarSetPaused=value=>{state.paused=!!value;};window.__solarSetTimeScale=value=>{state.timeScale=Math.max(1,Number(value)||1);};window.__solarSetCameraMode=mode=>{cameraView=mode==='top'||mode==='side'?mode:'ship';state.cameraFocus='ship';const focus=currentFocusPosition();if(focus){let offset=cameraOffset.clone();if(cameraView==='top'){const L=Math.max(90,cameraOffset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,cameraOffset.length());offset.set(L,L*.025,0);}const dest=focus.clone().add(offset);const from=camera.position.clone(),targetFrom=controls.target.clone();let n=0;const animate=()=>{n++;const k=1-Math.pow(1-n/18,3);camera.position.copy(from).lerp(dest,k);controls.target.copy(targetFrom).lerp(focus,k);if(n<18)requestAnimationFrame(animate);};animate();}};window.__solarSetSensitivity=value=>{controls.rotateSpeed=Math.max(.2,Math.min(2,Number(value)||1));};
 
-  function loop(){requestAnimationFrame(loop);if(state.phase==='flying'&&!state.paused){const steps=Math.min(40,Math.round(state.timeScale*4));for(let i=0;i<steps;i++){state.previousShip={...state.ship};state.previousStep=STEP;if(state.time<3){const h=STEP/10;for(let j=0;j<10;j++){applyPilotControls(h);integrate(state.ship,h,state.time+j*h);}}else{applyPilotControls(STEP);integrate(state.ship,STEP,state.time);}state.time+=STEP;if(checkPlanetCollision())break;if(Math.hypot(state.ship.x,state.ship.y,state.ship.z)>80000){finishFlight(false,'КА потерян: аппарат покинул пределы моделируемой системы.');break;}}state.trail.push({...state.ship,day:state.epochDay+state.time});if(state.trail.length>4000)state.trail.shift();refreshTrail();updateHud();if(state.phase==='flying'&&state.time>+$('timeLimit').value)finishFlight(false,'КА потерян: время полёта истекло.');}else if(state.phase==='editing'&&state.bulletTime&&!state.paused){const h=STEP*.2;state.previousShip={...state.ship};state.previousStep=h;integrate(state.ship,h,state.time);state.time+=h;if(checkPlanetCollision()){}else if(Math.hypot(state.ship.x,state.ship.y,state.ship.z)>80000)finishFlight(false,'КА потерян: аппарат покинул пределы моделируемой системы.');state.trail.push({...state.ship,day:state.epochDay+state.time});if(state.trail.length>4000)state.trail.shift();refreshTrail();updateHud();if(state.phase==='editing'&&state.time>+$('timeLimit').value)finishFlight(false,'КА потерян: время полёта истекло.');}
+  function loop(){requestAnimationFrame(loop);if(state.phase==='flying'&&!state.paused){const steps=Math.min(40,Math.round(state.timeScale*4));for(let i=0;i<steps;i++){state.previousShip={...state.ship};state.previousStep=STEP;if(state.time<3){const h=STEP/10;for(let j=0;j<10;j++)integrate(state.ship,h,state.time+j*h);}else integrate(state.ship,STEP,state.time);state.time+=STEP;if(checkPlanetCollision())break;if(Math.hypot(state.ship.x,state.ship.y,state.ship.z)>80000){finishFlight(false,'КА потерян: аппарат покинул пределы моделируемой системы.');break;}}state.trail.push({...state.ship});if(state.trail.length>4000)state.trail.shift();refreshTrail();updateHud();if(state.phase==='flying'&&state.time>+$('timeLimit').value)finishFlight(false,'КА потерян: время полёта истекло.');}else if(state.phase==='editing'&&state.bulletTime&&!state.paused){const h=STEP*.2;state.previousShip={...state.ship};state.previousStep=h;integrate(state.ship,h,state.time);state.time+=h;if(checkPlanetCollision()){}else if(Math.hypot(state.ship.x,state.ship.y,state.ship.z)>80000)finishFlight(false,'КА потерян: аппарат покинул пределы моделируемой системы.');state.trail.push({...state.ship});if(state.trail.length>4000)state.trail.shift();refreshTrail();updateHud();if(state.phase==='editing'&&state.time>+$('timeLimit').value)finishFlight(false,'КА потерян: время полёта истекло.');}
     if(state.phase==='setup'&&(document.body.classList.contains('title-screen')||document.body.classList.contains('hangar-screen')))menuDay+=.003;
     updatePlanetPositions((state.phase==='setup'||state.phase==='aiming')?+$('startDay').value+menuDay:state.epochDay+state.time);
-    const s=(state.phase==='setup'||state.phase==='aiming')?(state.ship||initialShip()):state.ship;ship.position.copy(renderedShipPosition(s));
-    if(state.navigationMode==='manual'&&state.phase==='flying'){ship.quaternion.copy(state.pilot.orientation);}else{const heading=(state.phase==='aiming'||state.phase==='editing')?aimVector(s,+$('trajectory').value,+$('elevation').value):new THREE.Vector3(s.vx,s.vy,s.vz);if(heading.lengthSq()<1e-10)heading.set(0,0,1);else heading.normalize();ship.userData.lastHeading.lerp(heading,.16).normalize();ship.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),ship.userData.lastHeading);}
-    if(cameraView==='cockpit'&&['aiming','editing','flying'].includes(state.phase)){
-      const forward=new THREE.Vector3(0,0,1).applyQuaternion(ship.quaternion).normalize(),up=new THREE.Vector3(0,1,0).applyQuaternion(ship.quaternion).normalize();
-      camera.position.copy(ship.position).addScaledVector(forward,-.018).addScaledVector(up,.006);camera.up.copy(up);controls.target.copy(ship.position).addScaledVector(forward,500);camera.lookAt(controls.target);
-    }
-    const showImpulseMarker=(state.phase==='aiming'||state.phase==='editing')&&state.navigationMode==='impulse';maneuverMarker.visible=showImpulseMarker;maneuverMarkerLine.visible=showImpulseMarker;maneuverPlaneGuide.visible=showImpulseMarker;thrustArrow.visible=showImpulseMarker;
-    ship.userData.habRing.rotation.z+=.012;const plumePulse=.82+Math.sin(performance.now()*.012)*.18,plumeActive=state.navigationMode==='manual'&&state.phase==='flying'&&(state.pilot.main||state.pilot.micro||state.pilot.keys.has('space')||state.pilot.keys.has('shift'));ship.userData.engineGlow.forEach((plume,i)=>{plume.visible=plumeActive;plume.scale.set(1,plumePulse*(i%2?.72:1),1);});
+    const s=(state.phase==='setup'||state.phase==='aiming')?(state.ship||initialShip()):state.ship;ship.position.set(s.x,s.y,s.z);
+    const heading=(state.phase==='aiming'||state.phase==='editing')?aimVector(s,+$('trajectory').value,+$('elevation').value):new THREE.Vector3(s.vx,s.vy,s.vz);if(heading.lengthSq()<1e-10)heading.set(0,0,1);else heading.normalize();ship.userData.lastHeading.lerp(heading,.16).normalize();ship.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),ship.userData.lastHeading);
+    ship.userData.habRing.rotation.z+=.012;const plumePulse=.82+Math.sin(performance.now()*.012)*.18;ship.userData.engineGlow.forEach((plume,i)=>{plume.scale.set(1,plumePulse*(i%2?.72:1),1);});
     sunUniforms.uTime.value=performance.now()*.001;solarCorona.rotation.y+=.0012;
     updateRadiation();updateProjectionGuides();if(state.phase==='flying')checkMissionObjects();ship.visible=!(document.body.classList.contains('title-screen')||document.body.classList.contains('hangar-screen'));
     {const focusPos=currentFocusPosition();if(focusPos){const delta=focusPos.clone().sub(controls.target);camera.position.add(delta);controls.target.copy(focusPos);}}
-    panCameraFromKeys();if(cameraView!=='cockpit')controls.update();const shake=state.radiation>.72?(state.radiation-.72)*.7:0;const jx=Math.sin(performance.now()*.031)*shake,jy=Math.cos(performance.now()*.027)*shake*.65;
+    controls.update();const shake=state.radiation>.72?(state.radiation-.72)*.7:0;const jx=Math.sin(performance.now()*.031)*shake,jy=Math.cos(performance.now()*.027)*shake*.65;
     camera.position.x+=jx;camera.position.y+=jy;renderer.render(scene,camera);camera.position.x-=jx;camera.position.y-=jy;
     if(window.__hideFallbackSolarScene)window.__hideFallbackSolarScene();}
   function showTab(which){$('setup-params').classList.toggle('hidden',which!=='params');$('impulse-controls').classList.toggle('hidden',which!=='impulse');$('paramsTab').classList.toggle('active',which==='params');$('impulseTab').classList.toggle('active',which==='impulse');}
@@ -628,8 +473,9 @@ window.addEventListener('unhandledrejection', (event) => {
   function updateMissionOptions(){const start=$('startPlanet').value,target=$('targetPlanet');if(target.value===start){const next=planets.find(p=>p.key!==start);target.value=next.key;}const range=orbitRanges[start]||orbitRanges.earth,orbit=$('orbitAlt');orbit.min=range[0];orbit.max=range[1];orbit.step=range[0]>=1000?100:10;orbit.value=Math.min(range[1],Math.max(range[0],+$('orbitAlt').value));$('orbitAltVal').textContent=orbit.value;target.querySelectorAll('option').forEach(o=>o.disabled=o.value===start);if(state.phase==='setup')updatePrediction();}
   $('startPlanet').addEventListener('change',()=>{updateMissionOptions();if(state.phase==='setup'){state.ship=initialShip();snapCameraToFocus();}const target=planets.find(p=>p.key===$('targetPlanet').value);if(target)$('missionTarget').textContent='ЦЕЛЬ · '+target.name.toUpperCase();});$('difficulty').addEventListener('change',updateMissionOptions);
   $('paramsTab').addEventListener('click',()=>showTab('params'));
-  $('impulseTab').addEventListener('click',()=>{showTab('impulse');if(state.phase==='aiming'){$('trajectoryEditActions').classList.remove('hidden');$('applyImpulseBtn').textContent='Запустить КА';setNavigationMode('impulse');updatePrediction();}else if(state.phase==='flying'||state.phase==='editing'){$('setup-panel').classList.remove('hidden');state.previousNavigationMode=state.navigationMode;state.phase='editing';setNavigationMode('impulse');$('trajectoryEditActions').classList.remove('hidden');const remaining=Math.max(0,state.fuel-state.totalDv);$('impulse').max=remaining.toFixed(2);$('impulse').value=Math.min(+$('impulse').value,remaining).toFixed(2);$('impulseVal').textContent=(+$('impulse').value).toFixed(2);$('fuelPreview').textContent=(+$('impulse').value).toFixed(2)+' ΔV';updatePrediction();}else{ $('trajectoryEditActions').classList.add('hidden');updatePrediction();}});
+  $('impulseTab').addEventListener('click',()=>{showTab('impulse');if(state.phase==='aiming'){$('trajectoryEditActions').classList.remove('hidden');$('applyImpulseBtn').textContent='Запустить КА';updatePrediction();}else if(state.phase==='flying'||state.phase==='editing'){$('setup-panel').classList.remove('hidden');state.phase='editing';$('trajectoryEditActions').classList.remove('hidden');const remaining=Math.max(0,state.fuel-state.totalDv);$('impulse').max=remaining.toFixed(2);$('impulse').value=Math.min(+$('impulse').value,remaining).toFixed(2);$('impulseVal').textContent=(+$('impulse').value).toFixed(2);$('fuelPreview').textContent=(+$('impulse').value).toFixed(2)+' ΔV';updatePrediction();}else{ $('trajectoryEditActions').classList.add('hidden');updatePrediction();}});
   window.__solarBeginCorrection=()=>{if(state.radiation>=.97){$('impulseHint').textContent='ПЕРЕГРЕВ / ПОМЕХИ ЭЛЕКТРОНИКИ. Отдалитесь от Солнца, чтобы восстановить управление.';return false;}if(state.phase!=='flying'||state.charges<=0)return false;state.charges=Math.max(0,state.charges-1);state.correctionChargePaid=true;state.bulletTime=true;document.body.classList.add('correction-mode');$('impulseTab').click();$('impulseHeading').textContent='Коррекция · BULLET TIME 0.05×';updateHud();return true;};
+  function aimVector(q,azDeg,elDeg){const velocity=new THREE.Vector3(q.vx,q.vy,q.vz),pro=velocity.lengthSq()>1e-10?velocity.normalize():new THREE.Vector3(1,0,0),radial=new THREE.Vector3(q.x,0,q.z).lengthSq()>1e-10?new THREE.Vector3(q.x,0,q.z).normalize():new THREE.Vector3(1,0,0),az=THREE.MathUtils.degToRad(azDeg),el=THREE.MathUtils.degToRad(elDeg);return pro.multiplyScalar(Math.cos(az)*Math.cos(el)).add(radial.multiplyScalar(Math.sin(az)*Math.cos(el))).add(new THREE.Vector3(0,1,0).multiplyScalar(Math.sin(el))).normalize();}
   function calculateAutopilotVector(){
     const target=planets.find(p=>p.key===$('targetPlanet').value)||planets[3],dv=+$('impulse').value;
     let base;
@@ -661,60 +507,43 @@ window.addEventListener('unhandledrejection', (event) => {
   }
   // Level 3 exposes the same numerical trajectory optimiser as an autopilot command.
   window.__solarAutoPilot=()=>{if((window.uiManager?.getAutopilotLevel?.()||0)<3)return;if(state.phase!=='aiming'&&state.phase!=='editing')return;calculateAutopilotVector();$('impulseHint').textContent='Автопилот подобрал вектор по численному прогнозу. Проверьте пунктир и подтвердите импульс.';};
-  // Map-based impulse marker: place a point on the selected orbital plane instead of dragging the spacecraft like a slingshot.
-  const tilt=$('tiltControl'),tiltSlider=$('tiltSlider'),tiltValue=$('tiltValue');
+  // 3D slingshot: press near the spacecraft, drag to set azimuth/strength; vertical slider or wheel sets inclination.
+  const tilt=$('tiltControl'),tiltSlider=$('tiltSlider'),tiltValue=$('tiltValue');let dragPointerId=null,dragLastY=0;
   function syncTilt(){tiltSlider.value=$('elevation').value;tiltValue.textContent=Math.round(+$('elevation').value)+'°';}
-  function updateThrustArrow(){const q=state.ship||initialShip(),d=aimVector(q,+$('trajectory').value,+$('elevation').value),len=Math.max(.12,Math.min(1.7,+$('impulse').value*.3)),pos=renderedShipPosition(q);thrustArrow.position.copy(pos);thrustArrow.setDirection(d);thrustArrow.setLength(len,Math.max(.035,len*.18),Math.max(.018,len*.09));thrustArrow.visible=(state.phase==='aiming'||state.phase==='editing')&&state.navigationMode==='impulse';syncMarkerVisual(q);}
-  function setMarkerPlacement(active){state.markerPlacementActive=!!active;document.body.classList.toggle('marker-placement',state.markerPlacementActive);$('markerPlaceBtn').classList.toggle('active',state.markerPlacementActive);$('markerPlaceBtn').textContent=state.markerPlacementActive?'ВЫБЕРИТЕ ТОЧКУ НА КАРТЕ…':'УСТАНОВИТЬ МАРКЕР НА КАРТЕ';if(state.markerPlacementActive)$('impulseHint').textContent='Выберите точку мышью или касанием. Маркер будет спроецирован на текущую орбитальную плоскость.';}
-  function setMarkerFromEvent(e){
-    const q=state.ship||initialShip(),rect=canvas.getBoundingClientRect(),frame=planeFrame(q);frame.origin.copy(renderedShipPosition(q));
-    maneuverPointer.x=((e.clientX-rect.left)/rect.width)*2-1;maneuverPointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
-    maneuverRaycaster.setFromCamera(maneuverPointer,camera);
-    const plane=new THREE.Plane(frame.normal,-frame.normal.dot(frame.origin)),hit=new THREE.Vector3();
-    if(!maneuverRaycaster.ray.intersectPlane(plane,hit)){$('impulseHint').textContent='Не удалось пересечь луч камеры с орбитальной плоскостью. Измените угол камеры и повторите.';return false;}
-    const delta=hit.sub(frame.origin);delta.addScaledVector(frame.normal,-delta.dot(frame.normal));
-    if(delta.length()<.06){$('impulseHint').textContent='Выберите точку подальше от корабля, чтобы задать направление импульса.';return false;}
-    state.markerRadius=THREE.MathUtils.clamp(delta.length(),.15,1.5);state.markerAzimuth=THREE.MathUtils.radToDeg(Math.atan2(delta.dot(frame.crossTrack),delta.dot(frame.prograde)));
-    $('trajectory').value=String(state.markerAzimuth);$('trajectory').dispatchEvent(new Event('input',{bubbles:true}));
-    $('markerState').textContent='МАРКЕР ЗАФИКСИРОВАН · '+(state.planeMode==='auto'?'AUTO':'MANUAL');
-    setMarkerPlacement(false);updatePrediction();updateThrustArrow();return true;
-  }
-  canvas.addEventListener('pointerdown',e=>{if(!state.markerPlacementActive||state.radiation>=.97||(state.phase!=='aiming'&&state.phase!=='editing'))return;e.preventDefault();e.stopPropagation();setMarkerFromEvent(e);},{capture:true});
-  canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  $('markerPlaceBtn').addEventListener('click',()=>setMarkerPlacement(!state.markerPlacementActive));
-  $('markerAutoPlaneBtn').addEventListener('click',()=>{state.planeMode='auto';$('markerAutoPlaneBtn').classList.add('selected');$('markerManualPlaneBtn').classList.remove('selected');$('manualPlaneControls').hidden=true;$('markerState').textContent='ОРБИТАЛЬНАЯ ПЛОСКОСТЬ · AUTO';updatePrediction();updateThrustArrow();});
-  $('markerManualPlaneBtn').addEventListener('click',()=>{state.planeMode='manual';$('markerManualPlaneBtn').classList.add('selected');$('markerAutoPlaneBtn').classList.remove('selected');$('manualPlaneControls').hidden=false;$('markerState').textContent='ОРБИТАЛЬНАЯ ПЛОСКОСТЬ · MANUAL';updatePrediction();updateThrustArrow();});
-  $('planeNode').addEventListener('input',()=>{state.planeNode=+$('planeNode').value;$('planeNodeVal').textContent=state.planeNode+'°';updatePrediction();updateThrustArrow();});
-  $('planeInclination').addEventListener('input',()=>{state.planeInclination=+$('planeInclination').value;$('planeInclinationVal').textContent=state.planeInclination+'°';updatePrediction();updateThrustArrow();});
-  document.querySelectorAll('[data-marker-shift]').forEach(button=>button.addEventListener('click',()=>{$('trajectory').value=THREE.MathUtils.clamp(+$('trajectory').value+(+button.dataset.markerShift)*5,-180,180);$('trajectory').dispatchEvent(new Event('input',{bubbles:true}));}));
+  function updateThrustArrow(){const q=state.ship||initialShip(),d=aimVector(q,+$('trajectory').value,+$('elevation').value),len=Math.max(8,Math.min(120,+$('impulse').value*18));thrustArrow.position.set(q.x,q.y,q.z);thrustArrow.setDirection(d);thrustArrow.setLength(len,Math.max(2,len*.18),Math.max(1,len*.09));thrustArrow.visible=state.phase==='aiming'||state.phase==='editing';}
+  function dragSensitivity(){const level=window.uiManager?.getAutopilotLevel?.()||0,r=captureRadius(planets.find(p=>p.key===$('targetPlanet').value)||planets[3]),d=state.closestApproach||Infinity;if(level===1&&d<r*1.35)return 2.5;if(level>=2&&d<r*2.2)return 5;return 1;}
+  canvas.addEventListener('pointerdown',e=>{if(state.radiation>=.97|| (state.phase!=='aiming'&&state.phase!=='editing'))return;const rect=canvas.getBoundingClientRect(),v=new THREE.Vector3(state.ship.x,state.ship.y,state.ship.z).project(camera),sx=(v.x*.5+.5)*rect.width+rect.left,sy=(-v.y*.5+.5)*rect.height+rect.top;if(Math.hypot(e.clientX-sx,e.clientY-sy)>Math.max(42,Math.min(90,rect.width*.12)))return;e.preventDefault();e.stopPropagation();state.dragging=true;dragPointerId=e.pointerId;dragLastY=e.clientY;state.dragStart={x:e.clientX,y:e.clientY,az:+$('trajectory').value,el:+$('elevation').value,dv:+$('impulse').value};state.dragOrigin={x:e.clientX,y:e.clientY};controls.enabled=false;canvas.setPointerCapture(e.pointerId);tilt.hidden=false;syncTilt();updateThrustArrow();},{capture:true});
+  canvas.addEventListener('pointermove',e=>{if(!state.dragging||e.pointerId!==dragPointerId)return;const dx=e.clientX-state.dragStart.x,dy=e.clientY-state.dragStart.y,mag=Math.hypot(dx,dy),assist=dragSensitivity();$('trajectory').value=THREE.MathUtils.clamp(state.dragStart.az-dx*.32/assist,-180,180);$('impulse').value=THREE.MathUtils.clamp(state.dragStart.dv+mag*.018,0,Math.max(0,state.fuel-state.totalDv));if(e.shiftKey){$('elevation').value=THREE.MathUtils.clamp(state.dragStart.el-dy*.3/assist,-90,90);}$('trajectory').dispatchEvent(new Event('input',{bubbles:true}));syncTilt();updateThrustArrow();});
+  function endSlingshot(e){if(!state.dragging)return;state.dragging=false;controls.enabled=true;tilt.hidden=true;dragPointerId=null;updatePrediction();updateThrustArrow();}
+  canvas.addEventListener('pointerup',endSlingshot);canvas.addEventListener('pointercancel',endSlingshot);canvas.addEventListener('wheel',e=>{if((state.phase!=='aiming'&&state.phase!=='editing')||!e.shiftKey)return;e.preventDefault();$('elevation').value=THREE.MathUtils.clamp(+$('elevation').value+(e.deltaY>0?-1:1)*2,-90,90);$('elevation').dispatchEvent(new Event('input',{bubbles:true}));syncTilt();updateThrustArrow();},{passive:false});
   tiltSlider.addEventListener('input',()=>{$('elevation').value=tiltSlider.value;$('elevation').dispatchEvent(new Event('input',{bubbles:true}));syncTilt();updateThrustArrow();});
   $('focusShipBtn').addEventListener('click',()=>{state.cameraFocus='ship';snapCameraToFocus();});
   $('focusTargetBtn').addEventListener('click',()=>{state.cameraFocus='target';snapCameraToFocus();});$('freeCameraBtn').addEventListener('click',()=>{state.cameraFocus='free';});
   $('launchBtn').addEventListener('click',()=>{
-    document.body.classList.remove('mission-ended','cockpit-view');cameraView='iso';controls.enabled=true;camera.up.set(0,1,0);document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view==='ship'));state.epochDay=+$('startDay').value;state.time=0;state.fuel=+$('fuel').value;state.totalDv=0;
+    state.epochDay=+$('startDay').value;state.time=0;state.fuel=+$('fuel').value;state.totalDv=0;
     state.maxCharges=state.mode==='challenge'&&state.contract?state.contract.charges:(window.uiManager?.getMaxCharges?.()||3);state.charges=state.maxCharges;
     state.paused=false;state.rewardPaid=false;state.waypointReached=false;state.damage=0;state.scoreMultiplier=1;state.radiation=0;
     if(state.contract)state.contract.waypointReached=false;
-    state.ship=initialShip();state.phase='aiming';state.cameraFocus='ship';cameraView='iso';controls.enabled=true;document.body.classList.remove('cockpit-view','mission-ended');state.captureArmed={};state.previousShip={...state.ship};state.trail=[{...state.ship,day:state.epochDay+state.time}];buildMissionObjects();
-    $('impulse').max=state.fuel.toFixed(2);$('impulse').value=Math.min(+$('impulse').value,state.fuel).toFixed(2);state.markerAzimuth=+$('trajectory').value;state.planeMode='auto';$('markerAutoPlaneBtn').classList.add('selected');$('markerManualPlaneBtn').classList.remove('selected');$('manualPlaneControls').hidden=true;setNavigationMode('impulse');showTab('impulse');$('setup-params').classList.add('hidden');$('setup-panel').classList.remove('hidden');$('impulse-controls').classList.remove('hidden');$('trajectoryEditActions').classList.remove('hidden');$('applyImpulseBtn').textContent='Запустить КА';$('impulseHeading').textContent='Начальная траектория — время остановлено';$('flight-panel').classList.remove('hidden');$('launchBtn').disabled=true;
+    state.ship=initialShip();state.phase='aiming';state.cameraFocus='ship';state.captureArmed={};state.previousShip={...state.ship};state.trail=[{...state.ship}];buildMissionObjects();
+    $('impulse').max=state.fuel.toFixed(2);$('impulse').value=Math.min(+$('impulse').value,state.fuel).toFixed(2);showTab('impulse');$('setup-params').classList.add('hidden');$('setup-panel').classList.remove('hidden');$('impulse-controls').classList.remove('hidden');$('trajectoryEditActions').classList.remove('hidden');$('applyImpulseBtn').textContent='Запустить КА';$('impulseHeading').textContent='Начальная траектория — время остановлено';$('flight-panel').classList.remove('hidden');$('launchBtn').disabled=true;
     const action=$('hudAction');if(action){action.disabled=false;action.textContent='ЗАПУСК';}
     window.uiManager?.refreshContractBrief?.();snapCameraToFocus();updateHud();updatePrediction();updateThrustArrow();
   });
   window.__solarModuleLaunchBound=true;
   $('restartBtn').addEventListener('click',()=>{
-    document.body.classList.remove('mission-ended','cockpit-view');cameraView='iso';controls.enabled=true;camera.up.set(0,1,0);document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view==='ship'));for(const o of missionObjects)o.mesh.visible=false;document.body.classList.remove('correction-mode','radiation-active','radiation-critical');document.body.style.setProperty('--radiation-intensity','0');
-    state.correctionChargePaid=false;state.bulletTime=false;state.dragging=false;state.markerPlacementActive=false;state.pilot.initialized=false;state.pilot.keys.clear();state.pilot.main=false;state.pilot.micro=false;document.body.classList.remove('manual-pilot-active','navigation-aiming','impulse-edit-active','marker-placement');controls.enabled=true;tilt.hidden=true;thrustArrow.visible=false;maneuverMarker.visible=false;maneuverMarkerLine.visible=false;state.navigationMode='impulse';state.phase='setup';setNavigationMode('impulse');state.time=0;state.totalDv=0;state.fuel=+$('fuel').value;state.maxCharges=state.mode==='challenge'&&state.contract?state.contract.charges:(window.uiManager?.getMaxCharges?.()||3);state.charges=state.maxCharges;state.paused=false;state.captureArmed={};state.trail=[];state.epochDay=+$('startDay').value;state.waypointReached=false;state.damage=0;state.scoreMultiplier=1;state.radiation=0;state.ship=initialShip();
+    for(const o of missionObjects)o.mesh.visible=false;document.body.classList.remove('correction-mode','radiation-active','radiation-critical');document.body.style.setProperty('--radiation-intensity','0');
+    state.correctionChargePaid=false;state.bulletTime=false;state.dragging=false;controls.enabled=true;tilt.hidden=true;thrustArrow.visible=false;state.phase='setup';state.time=0;state.totalDv=0;state.fuel=+$('fuel').value;state.maxCharges=state.mode==='challenge'&&state.contract?state.contract.charges:(window.uiManager?.getMaxCharges?.()||3);state.charges=state.maxCharges;state.paused=false;state.captureArmed={};state.trail=[];state.epochDay=+$('startDay').value;state.waypointReached=false;state.damage=0;state.scoreMultiplier=1;state.radiation=0;state.ship=initialShip();
     $('impulse').max=state.fuel.toFixed(2);$('setup-panel').classList.remove('hidden');$('flight-panel').classList.add('hidden');$('result-panel').classList.add('hidden');$('launchBtn').disabled=false;
     const action=$('hudAction');if(action){action.disabled=false;action.textContent='ЗАПУСК';}$('trajectoryEditActions').classList.add('hidden');$('applyImpulseBtn').textContent='Запустить КА';$('impulseHeading').textContent='Начальная траектория — время остановлено';state.cameraFocus='ship';snapCameraToFocus();updateHud();updatePrediction();updateRadiation();
   });
   document.querySelectorAll('.tsBtn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tsBtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');state.timeScale=+btn.dataset.ts;}));window.__solarSetTimeScale=value=>{state.timeScale=Math.max(1,Number(value)||1);};
   function updateLabels(){const angle=+$('trajectory').value,elevation=+$('elevation').value,dv=+$('impulse').value;$('trajectoryVal').textContent=angle+'°';$('elevationVal').textContent=elevation+'°';$('impulseVal').textContent=dv.toFixed(2);$('fuelPreview').textContent=dv.toFixed(2)+' ΔV';window.uiManager?.updateFuel?.(Math.max(0,state.fuel-state.totalDv),state.fuel,(state.phase==='aiming'||state.phase==='editing')?dv:0);if(state.phase==='setup'||state.phase==='editing'||state.phase==='aiming')updatePrediction();updateThrustArrow();}
-  ['startDay','orbitAlt','trajectory','elevation','impulse'].forEach(id=>$(id).addEventListener('input',()=>{const label=$(id+'Val');if(label&&id==='startDay')label.textContent=$('startDay').value;if(label&&id==='orbitAlt')label.textContent=$('orbitAlt').value;if(id==='trajectory')state.markerAzimuth=+$('trajectory').value;updateLabels();}));
+  ['startDay','orbitAlt','trajectory','elevation','impulse'].forEach(id=>$(id).addEventListener('input',()=>{const label=$(id+'Val');if(label&&id==='startDay')label.textContent=$('startDay').value;if(label&&id==='orbitAlt')label.textContent=$('orbitAlt').value;updateLabels();}));
   $('fuel').addEventListener('input',()=>{$('fuelVal').textContent=(+$('fuel').value).toFixed(2);state.fuel=+$('fuel').value;updateHud();});
   $('timeLimit').addEventListener('input',()=>$('timeLimitVal').textContent=$('timeLimit').value);
   $('targetPlanet').addEventListener('change',()=>{const target=planets.find(p=>p.key===$('targetPlanet').value);if(target)$('missionTarget').textContent='ЦЕЛЬ · '+target.name.toUpperCase();updatePrediction();});
-  $('applyImpulseBtn').addEventListener('click',()=>{if(state.radiation>=.97){$('impulseHint').textContent='ПЕРЕГРЕВ / ПОМЕХИ ЭЛЕКТРОНИКИ. Коррекция заблокирована до удаления от Солнца.';return;}const dv=+$('impulse').value;if(state.phase==='editing'&&state.charges<=0){$('impulseHint').textContent='Нет зарядов коррекции. Вернитесь в ангар для улучшения двигателей.';return;}if(state.totalDv+dv>state.fuel+1e-8){$('impulseHint').textContent='Недостаточно топлива для коррекции.';return;}if(state.phase!=='aiming'&&state.phase!=='editing')return;const direction=aimVector(state.ship,+$('trajectory').value,+$('elevation').value);state.ship.vx+=direction.x*dv;state.ship.vy+=direction.y*dv;state.ship.vz+=direction.z*dv;state.totalDv+=dv;if(state.phase==='editing'&&!state.correctionChargePaid)state.charges=Math.max(0,state.charges-1);state.correctionChargePaid=false;state.bulletTime=false;document.body.classList.remove('correction-mode');state.trail=[{...state.ship,day:state.epochDay+state.time}];state.phase='flying';setMarkerPlacement(false);setNavigationMode('impulse');window.uiManager?.setScreen?.('game');const hudAction=document.getElementById('hudAction');if(hudAction)hudAction.textContent='КОРРЕКЦИЯ';state.captureArmed=Object.fromEntries(planets.map(p=>{const b=orbitalPosition(p,p.phase+meanMotion(p)*state.epochDay),dist=Math.hypot(state.ship.x-b.x,state.ship.y-b.y,state.ship.z-b.z);return [p.key,dist>captureRadius(p)];}));$('applyImpulseBtn').textContent='Применить импульс';$('impulseHeading').textContent='Коррекция траектории';$('trajectoryEditActions').classList.add('hidden');$('setup-panel').classList.add('hidden');$('impulseHint').textContent='Импульс применён. Можно продолжить полёт или задать новую коррекцию.';updateHud();updatePrediction();});
-  $('cancelImpulseBtn').addEventListener('click',()=>{if(state.phase==='aiming'){state.phase='setup';document.body.classList.remove('navigation-aiming','manual-pilot-active','impulse-edit-active');$('flight-panel').classList.add('hidden');$('setup-params').classList.remove('hidden');$('impulse-controls').classList.add('hidden');$('launchBtn').disabled=false;$('applyImpulseBtn').textContent='Запустить КА';window.uiManager?.setScreen?.('mission');snapCameraToFocus();updatePrediction();return;}if(state.phase==='editing')state.phase='flying';document.body.classList.remove('correction-mode','impulse-edit-active');state.correctionChargePaid=false;state.bulletTime=false;$('impulse').max='20.00';$('trajectoryEditActions').classList.add('hidden');$('setup-panel').classList.add('hidden');setNavigationMode(state.previousNavigationMode==='manual'?'manual':'impulse');updatePrediction();});
+  $('applyImpulseBtn').addEventListener('click',()=>{if(state.radiation>=.97){$('impulseHint').textContent='ПЕРЕГРЕВ / ПОМЕХИ ЭЛЕКТРОНИКИ. Коррекция заблокирована до удаления от Солнца.';return;}const dv=+$('impulse').value;if(state.phase==='editing'&&state.charges<=0){$('impulseHint').textContent='Нет зарядов коррекции. Вернитесь в ангар для улучшения двигателей.';return;}if(state.totalDv+dv>state.fuel+1e-8){$('impulseHint').textContent='Недостаточно топлива для коррекции.';return;}if(state.phase!=='aiming'&&state.phase!=='editing')return;const velocity=new THREE.Vector3(state.ship.vx,state.ship.vy,state.ship.vz),prograde=velocity.lengthSq()>1e-10?velocity.clone().normalize():new THREE.Vector3(1,0,0),radial=new THREE.Vector3(state.ship.x,0,state.ship.z).normalize(),az=THREE.MathUtils.degToRad(+$('trajectory').value),el=THREE.MathUtils.degToRad(+$('elevation').value),direction=prograde.clone().multiplyScalar(Math.cos(az)*Math.cos(el)).add(radial.clone().multiplyScalar(Math.sin(az)*Math.cos(el))).add(new THREE.Vector3(0,1,0).multiplyScalar(Math.sin(el))).normalize();state.ship.vx+=direction.x*dv;state.ship.vy+=direction.y*dv;state.ship.vz+=direction.z*dv;state.totalDv+=dv;if(state.phase==='editing'&&!state.correctionChargePaid)state.charges=Math.max(0,state.charges-1);state.correctionChargePaid=false;state.bulletTime=false;document.body.classList.remove('correction-mode');state.trail=[{...state.ship}];state.phase='flying';window.uiManager?.setScreen?.('game');const hudAction=document.getElementById('hudAction');if(hudAction)hudAction.textContent='КОРРЕКЦИЯ';state.captureArmed=Object.fromEntries(planets.map(p=>{const b=orbitalPosition(p,p.phase+meanMotion(p)*state.epochDay),dist=Math.hypot(state.ship.x-b.x,state.ship.y-b.y,state.ship.z-b.z);return [p.key,dist>captureRadius(p)];}));$('applyImpulseBtn').textContent='Применить импульс';$('impulseHeading').textContent='Коррекция траектории';$('trajectoryEditActions').classList.add('hidden');$('setup-panel').classList.add('hidden');$('impulseHint').textContent='Импульс применён. Можно продолжить полёт или задать новую коррекцию.';updateHud();updatePrediction();});
+  $('cancelImpulseBtn').addEventListener('click',()=>{if(state.phase==='aiming'){state.phase='setup';$('flight-panel').classList.add('hidden');$('setup-params').classList.remove('hidden');$('impulse-controls').classList.add('hidden');$('launchBtn').disabled=false;$('applyImpulseBtn').textContent='Запустить КА';window.uiManager?.setScreen?.('mission');snapCameraToFocus();updatePrediction();return;}if(state.phase==='editing')state.phase='flying';document.body.classList.remove('correction-mode');state.correctionChargePaid=false;state.bulletTime=false;$('impulse').max='20.00';$('trajectoryEditActions').classList.add('hidden');$('setup-panel').classList.add('hidden');updatePrediction();});
   state.fuel=+$('fuel').value;state.epochDay=+$('startDay').value;try{window.__solarSetSensitivity?.((Number(localStorage.getItem('solarVoyageSensitivity'))||100)/100);}catch(_){}updateMissionOptions();
   if(window.uiManager?.gameMode==='challenge'){state.mode='challenge';generateChallenge();}else configureSandbox();
   state.fuel=+$('fuel').value;state.ship=initialShip();state.cameraFocus='ship';updatePlanetPositions(state.epochDay);snapCameraToFocus();updateLabels();updateHud();updatePrediction();window.__solarModuleReady=true;loop();

@@ -79,7 +79,7 @@
   </section>
 
   <section id="combat-hud" aria-label="Боевой интерфейс">
-    <div class="hud-top-left"><button id="hudPause" class="hud-icon-btn" aria-label="Пауза">Ⅱ</button><div class="view-switch"><button data-view="top">Сверху</button><button data-view="side">Сбоку</button><button data-view="ship" class="selected">Корабль</button></div></div>
+    <div class="hud-top-left"><button id="hudPause" class="hud-icon-btn" aria-label="Пауза">Ⅱ</button><div class="view-switch"><button data-view="top">Сверху</button><button data-view="side">Сбоку</button><button data-view="ship" class="selected">Корабль</button><button data-view="system">Система</button><button data-view="cockpit">Кабина</button></div></div>
     <div class="mission-progress"><div class="progress-track"><i id="missionProgressBar"></i></div><div class="progress-caption"><span id="missionRemaining">500 дн.</span><span id="missionTarget">ЦЕЛЬ · МАРС</span></div></div>
     <div id="hudTelemetry" class="hud-telemetry" aria-live="polite">Ожидание расчёта сближения</div>
     <div id="radiationHud" class="radiation-hud" aria-live="polite"><div class="radiation-head"><span>СОЛНЕЧНАЯ РАДИАЦИЯ</span><strong id="radiationValue">0%</strong></div><div class="radiation-track"><i id="radiationBar"></i></div><small id="radiationState">НОРМА</small></div>
@@ -89,6 +89,7 @@
   </section>
   <div id="radiationWarning" class="radiation-warning" hidden>ПЕРЕГРЕВ / ПОМЕХИ ЭЛЕКТРОНИКИ</div>
   <div id="radiation-overlay" aria-hidden="true"></div>
+  <div id="cockpitOverlay" aria-hidden="true"><div class="cockpit-topline"><span>SOLAR VOYAGE / FLIGHT DECK</span><span>MANUAL CONTROL</span></div><div class="cockpit-reticle"><i></i><b></b></div><div class="cockpit-bottomline"><span>ATTITUDE</span><span>THRUST VECTOR</span><span>NAVIGATION</span></div></div>
   <div id="tiltControl" class="tilt-control" hidden><label for="tiltSlider">НАКЛОН</label><input id="tiltSlider" type="range" min="-90" max="90" step="0.5" value="0"><output id="tiltValue">0°</output></div>
 
   <h1>Перелёт: Солнечная система</h1>
@@ -126,7 +127,7 @@
         <div class="row"><label for="startPlanet">Планета старта</label><select id="startPlanet"><option value="mercury">Меркурий</option><option value="venus">Венера</option><option value="earth" selected>Земля</option><option value="mars">Марс</option><option value="jupiter">Юпитер</option><option value="saturn">Сатурн</option><option value="uranus">Уран</option><option value="neptune">Нептун</option></select></div>
         <div class="row"><label for="targetPlanet">Планета назначения</label><select id="targetPlanet"><option value="mercury">Меркурий</option><option value="venus">Венера</option><option value="earth">Земля</option><option value="mars" selected>Марс</option><option value="jupiter">Юпитер</option><option value="saturn">Сатурн</option><option value="uranus">Уран</option><option value="neptune">Нептун</option></select></div>
         <div class="row"><label for="difficulty">Сложность</label><select id="difficulty"><option value="easy" selected>Лёгкий — сильная помощь</option><option value="medium">Средний — умеренная помощь</option><option value="hard">Сложный — без помощи</option></select></div>
-        <div class="row"><label for="startDate">Дата старта</label><input type="date" id="startDate" value="2026-11-24" min="2026-01-01" max="2028-09-27"><span class="value">UTC</span></div><input type="hidden" id="startDay" value="327">
+        <div class="row"><label for="startDate">Дата старта</label><input type="date" id="startDate" value="2026-12-01" min="2026-01-01" max="2028-09-27"><span class="value">UTC</span></div><input type="hidden" id="startDay" value="334">
         <div class="row"><label for="orbitAlt">Высота орбиты, км</label><input type="range" id="orbitAlt" min="200" max="35786" step="10" value="200"><span id="orbitAltVal" class="value">200</span></div>
         <div class="row"><label for="fuel">Запас топлива, ΔV</label><input type="range" id="fuel" min="2.50" max="100.00" step="0.25" value="7.50"><span id="fuelVal" class="value">7.50</span></div>
         <div class="row"><label for="timeLimit">Запас времени, дни</label><input type="range" id="timeLimit" min="100" max="12000" step="50" value="1500"><span id="timeLimitVal" class="value">1500</span></div>
@@ -137,19 +138,54 @@
 
       <section id="impulse-controls" class="control-page hidden">
         <h2 id="impulseHeading">Импульс запуска</h2>
-        <div class="row legacy-angle-control"><label for="trajectory">Азимут импульса, °</label><input type="range" id="trajectory" min="-180" max="180" step="1" value="0"><span id="trajectoryVal" class="value">0°</span></div>
-        <div class="row legacy-angle-control"><label for="elevation">Наклон вверх/вниз, °</label><input type="range" id="elevation" min="-90" max="90" step="1" value="0"><span id="elevationVal" class="value">0°</span></div>
+        <div class="marker-tools">
+          <div class="marker-tools-head"><strong>МАРКЕР МАНЁВРА</strong><span id="markerState">ОРБИТАЛЬНАЯ ПЛОСКОСТЬ · AUTO</span></div>
+          <button id="markerPlaceBtn" type="button" class="marker-place-btn">УСТАНОВИТЬ МАРКЕР НА КАРТЕ</button>
+          <div class="marker-plane-switch"><button id="markerAutoPlaneBtn" type="button" class="selected">AUTO · ПО ОРБИТЕ</button><button id="markerManualPlaneBtn" type="button">MANUAL · СВОЯ ПЛОСКОСТЬ</button></div>
+          <div id="manualPlaneControls" class="manual-plane-controls" hidden>
+            <div class="row"><label for="planeNode">Узел плоскости, °</label><input id="planeNode" type="range" min="-180" max="180" step="1" value="0"><span id="planeNodeVal" class="value">0°</span></div>
+            <div class="row"><label for="planeInclination">Наклон плоскости, °</label><input id="planeInclination" type="range" min="0" max="90" step="1" value="0"><span id="planeInclinationVal" class="value">0°</span></div>
+          </div>
+          <div class="marker-nudge-row" aria-label="Точная настройка положения маркера">
+            <button type="button" data-marker-shift="-1">− ВЛЕВО</button><button type="button" data-marker-shift="1">+ ВПРАВО</button>
+          </div>
+          <p class="marker-instruction">Нажмите «Установить маркер», затем выберите точку в орбитальной плоскости. Направление импульса будет рассчитано от корабля к маркеру. Камера вращается правой кнопкой мыши или одним пальцем.</p>
+        </div>
+        <div class="row legacy-angle-control"><label for="trajectory">Азимут в плоскости, °</label><input type="range" id="trajectory" min="-180" max="180" step="1" value="0"><span id="trajectoryVal" class="value">0°</span></div>
+        <div class="row legacy-angle-control"><label for="elevation">Угол к плоскости, °</label><input type="range" id="elevation" min="-90" max="90" step="1" value="0"><span id="elevationVal" class="value">0°</span></div>
         <div class="row"><label for="impulse">Величина, ΔV</label><input type="range" id="impulse" min="0.00" max="20.00" step="0.05" value="5.50"><span id="impulseVal" class="value">5.50</span></div>
         <div class="fuel-preview"><span>Расход при старте / коррекции</span><strong id="fuelPreview">5.50 ΔV</strong></div>
         <p id="targetStatus" class="hint">Крестик показывает положение выбранной планеты в момент ближайшего сближения по прогнозируемой траектории.</p>
-        <p id="impulseHint" class="hint">Зажмите корабль мышью или пальцем и потяните, чтобы задать вектор тяги. Колёсико меняет наклон; на телефоне используйте вертикальный ползунок. Пунктир показывает прогноз с учётом гравитации Солнца и планет.</p>
+        <p id="impulseHint" class="hint">Маркер задаёт направление манёвра. Пунктир показывает прогноз после импульса с учётом гравитации Солнца и планет. До подтверждения скорость корабля не меняется.</p>
         <div id="trajectoryEditActions" class="edit-actions hidden"><button id="applyImpulseBtn" class="primary">Запустить КА</button><button id="cancelImpulseBtn">Продолжить без импульса</button></div>
       </section>
     </div>
 
     <div id="flight-panel" class="panel-section hidden">
       <div class="speed-row"><span>Скорость времени:</span><button class="tsBtn active" data-ts="1">x1</button><button class="tsBtn" data-ts="5">x5</button><button class="tsBtn" data-ts="20">x20</button></div>
-      <div class="camera-actions"><button id="focusShipBtn" type="button">Камера на КА</button><button id="focusTargetBtn" type="button">Камера на цель</button><button id="freeCameraBtn" type="button">Свободная камера</button></div><p class="hint">Для изменения траектории нажмите «Импульс», задайте направление и величину, затем примените импульс.</p>
+      <div class="camera-actions"><button id="focusShipBtn" type="button">Камера на КА</button><button id="focusTargetBtn" type="button">Камера на цель</button><button id="freeCameraBtn" type="button">Свободная камера</button></div>
+      <div class="flight-mode-switch" role="group" aria-label="Режим управления полётом"><button id="navImpulseMode" type="button" class="selected">ИМПУЛЬСНАЯ НАВИГАЦИЯ</button><button id="navManualMode" type="button">РУЧНОЕ ПИЛОТИРОВАНИЕ</button></div>
+      <div id="manualPilotPanel" class="manual-pilot-panel" hidden>
+        <div class="manual-pilot-heading"><strong>РУЧНОЕ ПИЛОТИРОВАНИЕ</strong><span id="pilotStatus">ОЖИДАНИЕ КОМАНД</span></div>
+        <p class="hint">ПК: W/S — тангаж, A/D — рыскание, Q/E — крен, Space — основной двигатель, Shift — маневровые двигатели. На сенсорном экране используйте кнопки ниже.</p>
+        <div id="manualStartWrap" class="manual-start-wrap"><button id="manualStartBtn" type="button" class="primary">НАЧАТЬ РУЧНОЙ ПОЛЁТ С ОРБИТЫ</button></div>
+        <div class="pilot-touch-controls" aria-label="Сенсорное управление кораблём">
+          <div class="pilot-dpad">
+            <button type="button" data-pilot-turn="pitch-up" aria-label="Нос вверх">▲</button>
+            <button type="button" data-pilot-turn="yaw-left" aria-label="Поворот влево">◀</button>
+            <button type="button" data-pilot-turn="pitch-down" aria-label="Нос вниз">▼</button>
+            <button type="button" data-pilot-turn="yaw-right" aria-label="Поворот вправо">▶</button>
+          </div>
+          <div class="pilot-engine-controls">
+            <button type="button" data-pilot-turn="roll-left" aria-label="Крен влево">КРЕН −</button>
+            <button type="button" data-pilot-turn="roll-right" aria-label="Крен вправо">КРЕН +</button>
+            <button type="button" id="pilotMicroBurn" class="pilot-micro">МАНЕВРОВЫЕ ДВИГАТЕЛИ</button>
+            <button type="button" id="pilotMainBurn" class="pilot-main">ОСНОВНОЙ ДВИГАТЕЛЬ</button>
+          </div>
+        </div>
+        <div class="pilot-consumption">Основной двигатель: до 0,08 ΔV/день · маневровые: 0,001 от расхода основного двигателя. Заряды коррекции не расходуются.</div>
+      </div>
+      <p class="hint" id="flightModeHint">Импульсная навигация: задайте точку маркером, проверьте прогноз и подтвердите манёвр.</p>
     </div>
     <div id="result-panel" class="panel-section hidden"><div id="resultText"></div></div>
   </div>

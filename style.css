@@ -288,3 +288,84 @@ body.radiation-critical #hudAction{opacity:.42;filter:grayscale(1)}
 .hull-head strong{font-size:11px;color:#fff;letter-spacing:.04em}
 .hull-track{height:4px;margin-top:6px;background:rgba(255,255,255,.12);overflow:hidden}
 .hull-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#ff596e,#f2c46d,#79dfc2);transition:width .15s}
+
+
+/* Mobile full-screen menus: keep menus above the scene and scroll within the menu. */
+@media (max-width: 700px) {
+  html, body, #app { width: 100%; height: 100%; min-height: 100%; }
+  #app { height: 100dvh; min-height: 100dvh; }
+  .ui-screen,
+  .ui-screen.active,
+  .mode-screen,
+  #hangar-screen {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mode-screen.active {
+    display: grid;
+    place-items: start center;
+  }
+  .mode-content {
+    width: calc(100% - 28px);
+    min-height: 100%;
+    margin: 0 auto;
+    padding: max(58px, calc(42px + env(safe-area-inset-top))) 0 max(24px, calc(18px + env(safe-area-inset-bottom)));
+    box-sizing: border-box;
+  }
+  #hangar-screen .hangar-content {
+    width: calc(100% - 28px);
+    margin: max(76px, calc(62px + env(safe-area-inset-top))) auto max(24px, calc(18px + env(safe-area-inset-bottom)));
+  }
+  .modal-screen,
+  #settings-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    box-sizing: border-box;
+    display: grid;
+    place-items: stretch;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-screen[hidden], #settings-modal[hidden] { display: none !important; }
+  .modal-card {
+    width: 100%;
+    min-height: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 58px 20px max(24px, calc(24px + env(safe-area-inset-bottom)));
+    border-radius: 0;
+    overflow: visible;
+  }
+  body.mission-screen #panel {
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    box-sizing: border-box;
+    padding: max(18px, calc(18px + env(safe-area-inset-top))) 16px max(18px, calc(18px + env(safe-area-inset-bottom))) !important;
+    border: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}

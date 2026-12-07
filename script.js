@@ -1,7 +1,180 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+class UIManager {
+  constructor(){
+    this.currentScreen='title';
+    this.gameMode='sandbox';
+    this.credits=1200;
+    this.upgrades={fuel:0,engine:0,computer:0,autopilot:0,...this.load('solarVoyageUpgrades',{fuel:0,engine:0,computer:0,autopilot:0})};
+    this.contract=null;
+    this.bind();
+    this.bindTelemetry();
+    try {
+      document.getElementById('sensitivitySetting').value=localStorage.getItem('solarVoyageSensitivity')||100;
+      document.getElementById('soundSetting').value=localStorage.getItem('solarVoyageVolume')||65;
+    } catch(_) {}
+    this.renderUpgrades();
+    const fuelInput=document.getElementById('fuel');
+    fuelInput.max=String(this.getFuelCapacity());
+    fuelInput.value=Math.min(+fuelInput.value,this.getFuelCapacity());
+    document.getElementById('fuelVal').textContent=(+fuelInput.value).toFixed(2);
+    this.refreshContractBrief();
+    this.updateCharges(this.getMaxCharges(),this.getMaxCharges());
+    this.updateHull(100);
+    this.updateFuel(+fuelInput.value,+fuelInput.value,0);
+    this.updateTime(0,'500 дн.');
+  }
+  load(key,fallback){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}catch(_){return fallback;}}
+  save(){try{localStorage.setItem('solarVoyageUpgrades',JSON.stringify(this.upgrades));localStorage.setItem('solarVoyageCredits',String(this.credits));}catch(_) {}}
+  setScreen(name){
+    this.currentScreen=name;
+    document.body.classList.remove('title-screen','mission-screen','game-screen','hangar-screen');
+    if(name==='title')document.body.classList.add('title-screen');
+    if(name==='mission')document.body.classList.add('mission-screen');
+    if(name==='game'||name==='aiming')document.body.classList.add('game-screen');
+    if(name==='hangar')document.body.classList.add('hangar-screen');
+    document.getElementById('mode-screen').classList.toggle('active',name==='mode');
+    document.getElementById('hangar-screen').classList.toggle('active',name==='hangar');
+    document.getElementById('combat-hud').classList.toggle('active',name==='game'||name==='aiming');
+    this.refreshAutopilotButton();
+  }
+  bind(){
+    const $=id=>document.getElementById(id);
+    $('playBtn').addEventListener('click',()=>this.setScreen('mode'));
+    $('modeBack').addEventListener('click',()=>this.setScreen('title'));
+    $('modeSandbox').addEventListener('click',()=>this.chooseMode('sandbox'));
+    $('modeChallenges').addEventListener('click',()=>this.chooseMode('challenge'));
+    $('backToModes').addEventListener('click',()=>this.setScreen('mode'));
+    $('rerollContract').addEventListener('click',()=>window.__solarGenerateContract?.());
+    $('hangarBtn').addEventListener('click',()=>this.setScreen('hangar'));
+    $('hangarBack').addEventListener('click',()=>this.setScreen('title'));
+    $('missionBack').addEventListener('click',()=>this.setScreen('mode'));
+    $('missionProceed').addEventListener('click',()=>$('launchBtn').click());
+    $('settingsBtn').addEventListener('click',()=>$('settings-modal').hidden=false);
+    document.addEventListener('click',e=>{if(e.target.closest('button'))this.playUiTone();},true);
+    $('settingsClose').addEventListener('click',()=>$('settings-modal').hidden=true);
+    $('sensitivitySetting').addEventListener('input',e=>{try{localStorage.setItem('solarVoyageSensitivity',e.target.value);}catch(_){}window.__solarSetSensitivity?.(+e.target.value/100);});
+    $('soundSetting').addEventListener('input',e=>{try{localStorage.setItem('solarVoyageVolume',e.target.value);}catch(_){} });
+    $('settings-modal').addEventListener('click',e=>{if(e.target===$('settings-modal'))$('settings-modal').hidden=true;});
+    $('resetProgress').addEventListener('click',()=>this.handleProgressReset());
+    $('upgradeFuel').addEventListener('click',()=>this.buy('fuel',800,5));
+    $('upgradeEngine').addEventListener('click',()=>this.buy('engine',600,9));
+    $('upgradeComputer').addEventListener('click',()=>this.buy('computer',500,5));
+    $('upgradeAutopilot').addEventListener('click',()=>this.buy('autopilot',1000,3));
+    $('autopilotBtn').addEventListener('click',()=>window.__solarAutoPilot?.());
+    $('launchBtn').addEventListener('click',()=>{
+      setTimeout(()=>{
+        if($('launchBtn').disabled){
+          this.setScreen('aiming');
+          $('hudAction').textContent='ЗАПУСК';
+          $('missionTarget').textContent='ЦЕЛЬ · '+$('targetPlanet').selectedOptions[0].text.toUpperCase();
+          this.refreshContractBrief();
+        }
+      },40);
+    });
+    $('backToTitle').addEventListener('click',()=>this.setScreen('title'));
+    ['startPlanet','targetPlanet','timeLimit','fuel'].forEach(id=>$(id).addEventListener('change',()=>this.refreshContractBrief()));
+    $('fuel').addEventListener('input',()=>this.refreshContractBrief());
+    $('timeLimit').addEventListener('input',()=>this.refreshContractBrief());
+    $('hudAction').addEventListener('click',()=>{
+      if(this.currentScreen==='aiming'){
+        $('applyImpulseBtn').click();
+        if($('applyImpulseBtn').textContent.includes('Применить')){$('hudAction').textContent='КОРРЕКЦИЯ';this.setScreen('game');}
+      } else {
+        if($('hudAction').disabled)return;
+        if(this.getCurrentCharges()<=0){$('impulseHint').textContent='Нет зарядов коррекции. Улучшите маневровые двигатели в ангаре.';return;}
+        if(window.__solarBeginCorrection?.()===false)return;
+        if(!window.__solarBeginCorrection)$('impulseTab').click();
+        this.setScreen('game');
+      }
+    });
+    $('hudPause').addEventListener('click',()=>this.togglePause());
+    $('resumeFlight').addEventListener('click',()=>this.togglePause(false));
+    $('pauseToMenu').addEventListener('click',()=>{$('restartBtn').click();$('pauseOverlay').hidden=true;this.setScreen('title');});
+    document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('selected',x===b));
+      if(b.dataset.speed==='pause'){this.togglePause();return;}
+      const legacy=document.querySelector('.tsBtn[data-ts="'+b.dataset.speed+'"]');
+      if(legacy)legacy.click();else{document.querySelector('.tsBtn[data-ts="1"]')?.click();window.__solarSetTimeScale?.(+b.dataset.speed);}
+    }));
+    document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('selected',x===b));
+      window.__solarSetCameraMode?.(b.dataset.view);
+      if(b.dataset.view==='ship')$('focusShipBtn').click();
+    }));
+  }
+  chooseMode(mode){
+    this.gameMode=mode==='challenge'?'challenge':'sandbox';
+    window.__solarSetMode?.(this.gameMode);
+    document.getElementById('modeLabel').textContent=this.gameMode==='challenge'?'РЕЖИМ · ИСПЫТАНИЯ':'РЕЖИМ · ПЕСОЧНИЦА';
+    document.getElementById('challengeCard').hidden=this.gameMode!=='challenge';
+    document.getElementById('briefReward').textContent=this.gameMode==='challenge'?'+ — CR':'+300 CR';
+    this.setScreen('mission');
+    if(this.gameMode==='challenge')window.__solarGenerateContract?.();
+    else {this.contract=null;window.__solarSetMode?.('sandbox');this.refreshContractBrief();}
+  }
+  bindTelemetry(){
+    const source=document.getElementById('targetStatus'),target=document.getElementById('hudTelemetry');
+    if(!source||!target)return;
+    const sync=()=>{const t=(source.textContent||'').replace(/\s+/g,' ').trim();target.textContent=t||'Ожидание расчёта сближения';};
+    sync();
+    if(typeof MutationObserver!=='undefined'){this.telemetryObserver=new MutationObserver(sync);this.telemetryObserver.observe(source,{childList:true,characterData:true,subtree:true});}
+  }
+  handleProgressReset(){
+    const button=document.getElementById('resetProgress');if(!button)return;
+    const now=Date.now();
+    if(this.resetConfirmUntil&&now<this.resetConfirmUntil){
+      clearTimeout(this.resetConfirmTimer);this.resetConfirmUntil=0;
+      this.credits=1200;this.upgrades={fuel:0,engine:0,computer:0,autopilot:0};
+      try{localStorage.removeItem('solarVoyageUpgrades');localStorage.removeItem('solarVoyageCredits');}catch(_){}
+      this.save();this.renderUpgrades();
+      const f=document.getElementById('fuel');f.max=String(this.getFuelCapacity());f.value=Math.min(+f.value,this.getFuelCapacity());document.getElementById('fuelVal').textContent=(+f.value).toFixed(2);
+      this.refreshContractBrief();button.textContent='Сбросить прогресс';button.classList.remove('confirming');document.getElementById('settings-modal').hidden=true;return;
+    }
+    this.resetConfirmUntil=now+3000;button.textContent='Нажмите ещё раз для подтверждения';button.classList.add('confirming');
+    clearTimeout(this.resetConfirmTimer);this.resetConfirmTimer=setTimeout(()=>{this.resetConfirmUntil=0;button.textContent='Сбросить прогресс';button.classList.remove('confirming');},3000);
+  }
+  playUiTone(){
+    const level=(Number(document.getElementById('soundSetting')?.value)||0)/100;if(level<=0)return;
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+    try{this.audioContext=this.audioContext||new AudioCtx();if(this.audioContext.state==='suspended')this.audioContext.resume();const osc=this.audioContext.createOscillator(),gain=this.audioContext.createGain(),now=this.audioContext.currentTime;osc.type='sine';osc.frequency.setValueAtTime(620,now);gain.gain.setValueAtTime(.018*level,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.055);osc.connect(gain);gain.connect(this.audioContext.destination);osc.start(now);osc.stop(now+.06);}catch(_){}
+  }
+  togglePause(force){const overlay=document.getElementById('pauseOverlay'),want=force===undefined?overlay.hidden:force;overlay.hidden=!want;window.__solarSetPaused?.(want);}
+  buy(key,cost,max){
+    if(this.upgrades[key]>=max||this.credits<cost)return;
+    this.credits-=cost;this.upgrades[key]++;this.save();this.renderUpgrades();
+    if(key==='fuel'){const f=document.getElementById('fuel');if(this.gameMode!=='challenge'){f.max=String(this.getFuelCapacity());document.getElementById('fuelVal').textContent=(+f.value).toFixed(2);}}
+    this.refreshContractBrief();this.refreshAutopilotButton();
+  }
+  renderUpgrades(){
+    const $=id=>document.getElementById(id);this.credits=Number(this.load('solarVoyageCredits',this.credits));$('creditsValue').textContent=this.credits.toLocaleString('ru-RU');
+    const defs=[['fuel',5,800,'fuelLevelText','fuelLevelBar','fuelUpgradeValue','upgradeFuel','+2 ΔV'],['engine',9,600,'engineLevelText','engineLevelBar','engineUpgradeValue','upgradeEngine','+3 заряда'],['computer',5,500,'computerLevelText','computerLevelBar','computerUpgradeValue','upgradeComputer','+20%'],['autopilot',3,1000,'autopilotLevelText','autopilotLevelBar','autopilotUpgradeValue','upgradeAutopilot',['Базовый','Ассистент','Баллистик','Полный']]];
+    for(const [key,max,cost,txt,bar,val,btn,desc] of defs){const level=this.upgrades[key];$(txt).textContent='УРОВЕНЬ '+level+' / '+max;$(bar).style.width=(level/max*100)+'%';$(val).textContent=level>=max?'МАКСИМУМ':(Array.isArray(desc)?desc[level]:desc);$(btn).textContent=level>=max?'МАКС.':cost+' CR';$(btn).disabled=level>=max||this.credits<cost;}
+    this.refreshAutopilotButton();
+  }
+  refreshContractBrief(){
+    const $=id=>document.getElementById(id);if(!$('briefDays'))return;
+    $('briefDays').textContent=$('timeLimit').value;
+    $('briefDv').textContent=(+$('fuel').value).toFixed(1);
+    const charges=window.__solarGetMissionCharges?.()||this.getMaxCharges();$('briefCharges').textContent=charges;
+    if(this.gameMode==='sandbox')$('briefReward').textContent='+300 CR';
+  }
+  getCurrentCharges(){return window.__solarCurrentCharges===undefined?this.getMaxCharges():window.__solarCurrentCharges;}
+  addCredits(amount){this.credits+=Math.max(0,Math.floor(amount));this.save();this.renderUpgrades();}
+  getFuelCapacity(){return 20+this.upgrades.fuel*2;}
+  getFuelUpgradeBonus(){return this.upgrades.fuel*2;}
+  getChargeUpgradeBonus(){return this.upgrades.engine*3;}
+  getMaxCharges(){return Math.min(30,3+this.upgrades.engine*3);}
+  getPredictionMultiplier(){return 1+this.upgrades.computer*.2;}
+  getAutopilotLevel(){return Math.max(0,Math.min(3,Number(this.upgrades.autopilot)||0));}
+  refreshAutopilotButton(){const b=document.getElementById('autopilotBtn');if(b)b.hidden=!(this.getAutopilotLevel()>=3&&(this.currentScreen==='aiming'||this.currentScreen==='game'));}
+  updateHull(percent){const value=Math.max(0,Math.min(100,Number(percent)||0));const bar=document.getElementById('hullBar'),label=document.getElementById('hullValue');if(bar)bar.style.width=value+'%';if(label)label.textContent=Math.round(value)+'%';}
+  updateTime(ratio,text){const bar=document.getElementById('missionProgressBar');if(bar)bar.style.width=(Math.max(0,Math.min(1,ratio))*100)+'%';const label=document.getElementById('missionRemaining');if(label)label.textContent=text||'';}
+  updateFuel(current,max,cost=0){const pct=max>0?Math.max(0,Math.min(1,current/max))*100:0;const bar=document.getElementById('fuelBar'),costBar=document.getElementById('fuelCostBar');if(bar)bar.style.width=pct+'%';if(costBar)costBar.style.width=(max>0?Math.max(0,Math.min(1,cost/max))*100:0)+'%';const n=document.getElementById('fuelNumbers');if(n)n.textContent=current.toFixed(1)+' / '+max.toFixed(1);const t=document.getElementById('fuelCostText');if(t)t.textContent='Расход манёвра: '+cost.toFixed(1)+' ΔV';}
+  updateCharges(current,max){const count=document.getElementById('chargeCount'),segments=document.getElementById('chargeSegments');if(!count||!segments)return;count.textContent=current+' / '+max;segments.innerHTML='';segments.classList.toggle('dense',max>10);for(let i=0;i<max;i++){const el=document.createElement('i');el.className=i<current?'filled':'';segments.appendChild(el);}}
+}
+window.uiManager=new UIManager();
 
-(() => {
+
+(async () => {
   'use strict';
 window.addEventListener('error', (event) => {
   const message = document.getElementById('runtime-error');
@@ -18,6 +191,14 @@ window.addEventListener('unhandledrejection', (event) => {
   }
 });
 
+  // UIManager is already active above. Fetch Three.js only after the menus
+  // and their event handlers have been initialized.
+  const [THREE, controlsModule] = await Promise.all([
+    import('three'),
+    import('three/addons/controls/OrbitControls.js')
+  ]);
+  const { OrbitControls } = controlsModule;
+
   const $ = id => document.getElementById(id);
   // The simulation uses scaled game units (not a precision ephemeris).
   const SUN_GM = 100;
@@ -26,14 +207,14 @@ window.addEventListener('unhandledrejection', (event) => {
   const KM_SCALE = EARTH_RADIUS / 6371;
   const STEP = 0.25;
   const planets = [
-    {key:'mercury',name:'Меркурий',orbit:387,ecc:.2056,inc:7,node:48.3,radius:0.0405,visualRadius:0.088,gm:EARTH_GM*.0553,color:'#aaa39b',phase:1.1,type:'rocky'},
-    {key:'venus',name:'Венера',orbit:723,ecc:.0068,inc:3.39,node:76.7,radius:0.101175,visualRadius:0.205,gm:EARTH_GM*.815,color:'#d8b477',phase:2,type:'venus'},
-    {key:'earth',name:'Земля',orbit:1000,ecc:.0167,inc:0,node:0,radius:0.1065,visualRadius:0.218,gm:EARTH_GM,color:'#438ee5',phase:0,type:'earth'},
-    {key:'mars',name:'Марс',orbit:1524,ecc:.0934,inc:1.85,node:49.6,radius:0.0569,visualRadius:0.116,gm:EARTH_GM*.107,color:'#c85b43',phase:2.5,type:'mars'},
-    {key:'jupiter',name:'Юпитер',orbit:5204,ecc:.0489,inc:1.3,node:100.5,radius:1.1928,visualRadius:2.42,gm:EARTH_GM*317.8,color:'#d5ad82',phase:.6,type:'jupiter'},
-    {key:'saturn',name:'Сатурн',orbit:9533,ecc:.0565,inc:2.49,node:113.7,radius:0.973,visualRadius:1.98,gm:EARTH_GM*95.2,color:'#d8c58d',phase:2.8,type:'saturn'},
-    {key:'uranus',name:'Уран',orbit:19190,ecc:.0457,inc:.77,node:74, radius:0.426,visualRadius:0.86,gm:EARTH_GM*14.5,color:'#83d9df',phase:1.4,type:'uranus'},
-    {key:'neptune',name:'Нептун',orbit:30060,ecc:.0113,inc:1.77,node:131,radius:0.411,visualRadius:0.83,gm:EARTH_GM*17.1,color:'#4777e8',phase:4.1,type:'neptune'}
+    {key:'mercury',name:'Меркурий',orbit:387,ecc:.2056,inc:7,node:48.3,radius:0.081,visualRadius:0.528,gm:EARTH_GM*.0553*8,color:'#aaa39b',phase:1.1,type:'rocky'},
+    {key:'venus',name:'Венера',orbit:723,ecc:.0068,inc:3.39,node:76.7,radius:0.20235,visualRadius:1.23,gm:EARTH_GM*.815*8,color:'#d8b477',phase:2,type:'venus'},
+    {key:'earth',name:'Земля',orbit:1000,ecc:.0167,inc:0,node:0,radius:0.213,visualRadius:1.308,gm:EARTH_GM*8,color:'#438ee5',phase:0,type:'earth'},
+    {key:'mars',name:'Марс',orbit:1524,ecc:.0934,inc:1.85,node:49.6,radius:0.1138,visualRadius:0.696,gm:EARTH_GM*.107*8,color:'#c85b43',phase:2.5,type:'mars'},
+    {key:'jupiter',name:'Юпитер',orbit:5204,ecc:.0489,inc:1.3,node:100.5,radius:2.3856,visualRadius:4.84,gm:EARTH_GM*317.8*8,color:'#d5ad82',phase:.6,type:'jupiter'},
+    {key:'saturn',name:'Сатурн',orbit:9533,ecc:.0565,inc:2.49,node:113.7,radius:1.946,visualRadius:3.96,gm:EARTH_GM*95.2*8,color:'#d8c58d',phase:2.8,type:'saturn'},
+    {key:'uranus',name:'Уран',orbit:19190,ecc:.0457,inc:.77,node:74, radius:0.852,visualRadius:1.72,gm:EARTH_GM*14.5*8,color:'#83d9df',phase:1.4,type:'uranus'},
+    {key:'neptune',name:'Нептун',orbit:30060,ecc:.0113,inc:1.77,node:131,radius:0.822,visualRadius:1.66,gm:EARTH_GM*17.1*8,color:'#4777e8',phase:4.1,type:'neptune'}
   ];
   const captureRadius=p=>p.radius*25;
 
@@ -47,19 +228,27 @@ window.addEventListener('unhandledrejection', (event) => {
   renderer.setClearColor(0x120624, 1);
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x120624, 0.000008);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 100000);
-  camera.position.set(0, 4200, 9000);
+  const ORTHO_VIEW_HEIGHT = 18000;
+  const camera = new THREE.OrthographicCamera(-ORTHO_VIEW_HEIGHT/2, ORTHO_VIEW_HEIGHT/2, ORTHO_VIEW_HEIGHT/2, -ORTHO_VIEW_HEIGHT/2, 0.01, 300000);
+  // Isometric free-navigation start pose; the camera is not parented to any world object.
+  camera.position.set(7200, 9200, 10400);
+  camera.lookAt(0, 0, 0);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.zoomSpeed = 1.45;
+  controls.zoomSpeed = 1.15;
+  controls.screenSpacePanning = true;
+  controls.enableRotate = true;
   controls.dampingFactor = 0.065;
-  controls.minDistance = 0.014;
+  controls.minDistance = 1;
   controls.maxDistance = 300000;
+  controls.minZoom = 0.025;
+  controls.maxZoom = 180;
   controls.enablePan = true;
   controls.target.set(0, 0, 0);
+  controls.update();
 
   scene.add(new THREE.AmbientLight(0x8998bb, 1.1));
-  const sunLight = new THREE.PointLight(0xffffff, 2600, 0, 1.35);
+  const sunLight = new THREE.PointLight(0xffffff, 65000, 0, 1.35);
   scene.add(sunLight);
   const sunUniforms={uTime:{value:0}};
   const sunMaterial=new THREE.ShaderMaterial({uniforms:sunUniforms,vertexShader:`varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`
@@ -68,9 +257,9 @@ window.addEventListener('unhandledrejection', (event) => {
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
     void main(){vec2 uv=vUv;float n=noise(uv*vec2(48.,24.)+vec2(uTime*.34,-uTime*.21));float cells=noise(uv*vec2(135.,68.)+n*2.8+uTime*.1);float wave=sin(uv.y*85.+sin(uv.x*24.+uTime*.22)*2.2+uTime*.35);float hot=clamp(.42+n*.35+cells*.28+wave*.08,0.,1.);vec3 deep=vec3(.68,.095,.018),orange=vec3(1.,.31,.035),gold=vec3(1.,.78,.28),white=vec3(1.,.96,.75);vec3 col=mix(deep,orange,smoothstep(.08,.65,hot));col=mix(col,gold,smoothstep(.48,.88,hot));col=mix(col,white,smoothstep(.91,1.,hot)*.55);gl_FragColor=vec4(col,1.);}
   `});
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(5.25, 96, 72), sunMaterial);
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(26.25, 96, 72), sunMaterial);
   scene.add(sun);
-  const solarCorona=new THREE.Mesh(new THREE.SphereGeometry(6.45,48,32),new THREE.MeshBasicMaterial({color:0xff6b25,transparent:true,opacity:.12,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+  const solarCorona=new THREE.Mesh(new THREE.SphereGeometry(32.25,48,32),new THREE.MeshBasicMaterial({color:0xff6b25,transparent:true,opacity:.12,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));
   scene.add(solarCorona);
 
   // Build detailed procedural texture maps so planets are textured spheres, not flat coloured dots.
@@ -163,25 +352,25 @@ window.addEventListener('unhandledrejection', (event) => {
   const captureFields={};
   for(const p of planets){
     const r=captureRadius(p),group=new THREE.Group();
-    const shell=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.05,depthWrite:false,side:THREE.DoubleSide}));
-    const outline=new THREE.Mesh(new THREE.SphereGeometry(r*1.002,24,16),new THREE.MeshBasicMaterial({color:p.color,wireframe:true,transparent:true,opacity:.13,depthWrite:false}));
-    const ring=new THREE.Mesh(new THREE.RingGeometry(r*.992,r*1.008,96),new THREE.MeshBasicMaterial({color:p.color,side:THREE.DoubleSide,transparent:true,opacity:.18,depthWrite:false}));
+    const shell=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.012,depthWrite:false,side:THREE.DoubleSide}));
+    const outline=new THREE.Mesh(new THREE.SphereGeometry(r*1.002,24,16),new THREE.MeshBasicMaterial({color:p.color,wireframe:true,transparent:true,opacity:.035,depthWrite:false}));
+    const ring=new THREE.Mesh(new THREE.RingGeometry(r*.992,r*1.008,96),new THREE.MeshBasicMaterial({color:p.color,side:THREE.DoubleSide,transparent:true,opacity:.065,depthWrite:false}));
     ring.rotation.x=-Math.PI/2;
     const marker=new THREE.Mesh(new THREE.SphereGeometry(Math.max(.12,r*.025),12,8),new THREE.MeshBasicMaterial({color:p.color}));
     marker.position.set(r,0,0);group.add(shell,outline,ring,marker);scene.add(group);captureFields[p.key]=group;
   }
   // Major natural satellites of the gas/ice giants (illustrative scaled orbits).
   const moonData=[
-    {name:'Луна',parent:'earth',distance:6.43,size:0.0291,rate:.23,phase:.4,color:0xbfc4cc},
-    {name:'Ио',parent:'jupiter',distance:16,size:0.02375,rate:.20,phase:0,color:0xe8d59a},
-    {name:'Европа',parent:'jupiter',distance:20,size:0.0215,rate:.13,phase:1.7,color:0xd8c9ad},
-    {name:'Ганимед',parent:'jupiter',distance:25,size:0.02575,rate:.085,phase:3.1,color:0x9e9585},
-    {name:'Каллисто',parent:'jupiter',distance:32,size:0.0235,rate:.055,phase:4.4,color:0x817c78},
-    {name:'Титан',parent:'saturn',distance:20,size:0.02575,rate:.075,phase:1.1,color:0xd6a65b},
-    {name:'Рея',parent:'saturn',distance:14,size:0.016,rate:.12,phase:2.6,color:0xbcb9b1},
-    {name:'Энцелад',parent:'saturn',distance:11,size:0.0115,rate:.17,phase:4.6,color:0xe9f1ef},
-    {name:'Титания',parent:'uranus',distance:11,size:.35,rate:.09,phase:.7,color:0xc1d5d7},
-    {name:'Тритон',parent:'neptune',distance:11,size:.4,rate:-.10,phase:2.2,color:0xc9d6e7}
+    {name:'Луна',parent:'earth',distance:25.72,size:0.1164,rate:.23,phase:.4,color:0xbfc4cc},
+    {name:'Ио',parent:'jupiter',distance:64,size:0.095,rate:.20,phase:0,color:0xe8d59a},
+    {name:'Европа',parent:'jupiter',distance:80,size:0.086,rate:.13,phase:1.7,color:0xd8c9ad},
+    {name:'Ганимед',parent:'jupiter',distance:100,size:0.103,rate:.085,phase:3.1,color:0x9e9585},
+    {name:'Каллисто',parent:'jupiter',distance:128,size:0.094,rate:.055,phase:4.4,color:0x817c78},
+    {name:'Титан',parent:'saturn',distance:80,size:0.103,rate:.075,phase:1.1,color:0xd6a65b},
+    {name:'Рея',parent:'saturn',distance:56,size:0.064,rate:.12,phase:2.6,color:0xbcb9b1},
+    {name:'Энцелад',parent:'saturn',distance:44,size:0.046,rate:.17,phase:4.6,color:0xe9f1ef},
+    {name:'Титания',parent:'uranus',distance:44,size:.70,rate:.09,phase:.7,color:0xc1d5d7},
+    {name:'Тритон',parent:'neptune',distance:44,size:.8,rate:-.10,phase:2.2,color:0xc9d6e7}
   ];
   const moonMeshes=moonData.map(m=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(m.size,20,16),new THREE.MeshStandardMaterial({color:m.color,roughness:1}));scene.add(mesh);const c=document.createElement('canvas');c.width=192;c.height=48;const x=c.getContext('2d');x.font='22px system-ui';x.fillStyle='#f2f4ff';x.shadowColor='#000';x.shadowBlur=4;x.fillText(m.name,4,32);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));label.scale.set(15,3.75,1);scene.add(label);return{data:m,mesh,label};});
   // Dense, deterministic asteroid belt between Mars and Jupiter, rendered efficiently as instanced geometry.
@@ -197,7 +386,7 @@ window.addEventListener('unhandledrejection', (event) => {
   }
   beltMesh.instanceMatrix.needsUpdate=true;asteroidBelt.add(beltMesh);scene.add(asteroidBelt);
 
-  const ship=new THREE.Group();ship.name='SOLAR VOYAGE / interplanetary craft';scene.add(ship);
+  const ship=new THREE.Group();ship.name='SOLAR VOYAGE / interplanetary craft';ship.scale.setScalar(0.01);scene.add(ship); // visual scale only; ship state and thrust remain in world units
   const hullMat=new THREE.MeshStandardMaterial({color:0xb7c6d8,metalness:.78,roughness:.28});
   const darkMetal=new THREE.MeshStandardMaterial({color:0x273448,metalness:.82,roughness:.35});
   const goldMat=new THREE.MeshStandardMaterial({color:0xc49a5a,metalness:.72,roughness:.3});
@@ -239,7 +428,7 @@ window.addEventListener('unhandledrejection', (event) => {
 
   // Contract-route pickups and collision hazards are rebuilt for every launch.
   const missionObjects=[];
-  const state={phase:'setup',mode:'sandbox',contract:null,time:0,epochDay:300,ship:{x:100,y:0,z:0,vx:0,vy:0,vz:0},previousShip:null,trail:[],totalDv:0,fuel:7.5,timeScale:1,captureArmed:{},cameraFocus:'ship',paused:false,charges:3,maxCharges:3,dragging:false,dragStart:null,dragOrigin:null,closestApproach:Infinity,bulletTime:false,previousStep:STEP,bonuses:[],hazards:[],collected:new Set(),waypointReached:false,radiation:0,damage:0,scoreMultiplier:1};
+  const state={phase:'setup',mode:'sandbox',contract:null,time:0,epochDay:300,ship:{x:100,y:0,z:0,vx:0,vy:0,vz:0},previousShip:null,trail:[],totalDv:0,fuel:7.5,timeScale:1,captureArmed:{},cameraFocus:'free',paused:false,charges:3,maxCharges:3,dragging:false,dragStart:null,dragOrigin:null,closestApproach:Infinity,bulletTime:false,previousStep:STEP,bonuses:[],hazards:[],collected:new Set(),waypointReached:false,radiation:0,damage:0,scoreMultiplier:1};
   function buildPickup(id,type,pos,value){
     const group=new THREE.Group();
     const capsule=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,5,10,1),new THREE.MeshStandardMaterial({color:type==='fuel'?0x8cffc5:type==='charge'?0xbca5ff:0x8ee8ff,metalness:.58,roughness:.24,emissive:type==='fuel'?0x164d32:type==='charge'?0x38205e:0x12465a,emissiveIntensity:1.1}));
@@ -336,7 +525,7 @@ window.addEventListener('unhandledrejection', (event) => {
   window.__solarGetMissionCharges=()=>state.mode==='challenge'&&state.contract?state.contract.charges:(window.uiManager?.getMaxCharges?.()||3);
   function acceleration(x,y,z,t){let ax=0,ay=0,az=0;const r=Math.max(Math.hypot(x,y,z),3),g=SUN_GM/(r*r*r);ax-=g*x;ay-=g*y;az-=g*z;const bodies=bodyPositions(state.epochDay+t);for(const p of planets){const b=bodies[p.key],dx=x-b.x,dy=y-b.y,dz=z-b.z,d=Math.max(Math.hypot(dx,dy,dz),Math.max(1.2,p.radius*.35)),f=p.gm/(d*d*d);ax-=f*dx;ay-=f*dy;az-=f*dz;}return{x:ax,y:ay,z:az};}
   function integrate(s,dt,t){const deriv=(q,tt)=>{const a=acceleration(q.x,q.y,q.z,tt);return{x:q.vx,y:q.vy,z:q.vz,vx:a.x,vy:a.y,vz:a.z};};const add=(q,k,f)=>({x:q.x+k.x*f,y:q.y+k.y*f,z:q.z+k.z*f,vx:q.vx+k.vx*f,vy:q.vy+k.vy*f,vz:q.vz+k.vz*f});const k1=deriv(s,t),k2=deriv(add(s,k1,dt/2),t+dt/2),k3=deriv(add(s,k2,dt/2),t+dt/2),k4=deriv(add(s,k3,dt),t+dt);for(const key of ['x','y','z','vx','vy','vz'])s[key]+=dt/6*(k1[key]+2*k2[key]+2*k3[key]+k4[key]);}
-  function initialShip(){const day=+$('startDay').value,start=planets.find(p=>p.key===$('startPlanet').value)||planets[2],angle=start.phase+meanMotion(start)*day,planetPos=orbitalPosition(start,angle),eps=.01,pa=orbitalPosition(start,start.phase+meanMotion(start)*(day-eps)),pb=orbitalPosition(start,start.phase+meanMotion(start)*(day+eps)),planetVel=pb.sub(pa).multiplyScalar(1/(2*eps));const radial=planetPos.clone().normalize(),normal=radial.clone().cross(planetVel).normalize(),prograde=normal.clone().cross(radial).normalize(),physicalRadius=({mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:69911,saturn:58232,uranus:25362,neptune:24622}[start.key]||6371)*KM_SCALE,r=physicalRadius+(+$('orbitAlt').value)*KM_SCALE,v=Math.sqrt(start.gm/r);return{x:planetPos.x+radial.x*r,y:planetPos.y+radial.y*r,z:planetPos.z+radial.z*r,vx:planetVel.x+prograde.x*v,vy:planetVel.y+prograde.y*v,vz:planetVel.z+prograde.z*v};}
+  function initialShip(){const day=+$('startDay').value,start=planets.find(p=>p.key===$('startPlanet').value)||planets[2],angle=start.phase+meanMotion(start)*day,planetPos=orbitalPosition(start,angle),eps=.01,pa=orbitalPosition(start,start.phase+meanMotion(start)*(day-eps)),pb=orbitalPosition(start,start.phase+meanMotion(start)*(day+eps)),planetVel=pb.sub(pa).multiplyScalar(1/(2*eps));const radial=planetPos.clone().normalize(),normal=radial.clone().cross(planetVel).normalize(),prograde=normal.clone().cross(radial).normalize(),physicalRadius=({mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:69911,saturn:58232,uranus:25362,neptune:24622}[start.key]||6371)*KM_SCALE*2,r=physicalRadius+(+$('orbitAlt').value)*KM_SCALE*2,v=Math.sqrt(start.gm/r);return{x:planetPos.x+radial.x*r,y:planetPos.y+radial.y*r,z:planetPos.z+radial.z*r,vx:planetVel.x+prograde.x*v,vy:planetVel.y+prograde.y*v,vz:planetVel.z+prograde.z*v};}
   function setAimPrecision(distance,radius){const miss=Math.max(0,distance-radius),mode=$('difficulty').value;const step=mode==='hard'?1:mode==='medium'?(miss<1?0.05:miss<10?0.2:1):(miss<0.25?0.0001:miss<1?0.0005:miss<3?0.002:miss<10?0.01:miss<30?0.05:miss<100?0.15:0.5);$('trajectory').step=String(step);$('elevation').step=String(step);}
   function updatePrediction(){
     if(state.phase==='setup')state.epochDay=+$('startDay').value;
@@ -388,7 +577,7 @@ window.addEventListener('unhandledrejection', (event) => {
     if($('elevation'))$('elevation').disabled=critical;
     if(critical&&state.dragging){state.dragging=false;controls.enabled=true;tilt.hidden=true;dragPointerId=null;}
   }
-  function resize(){const w=canvas.clientWidth||640,h=canvas.clientHeight||400;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  function resize(){const w=canvas.clientWidth||640,h=canvas.clientHeight||400;renderer.setSize(w,h,false);const aspect=w/h,halfH=ORTHO_VIEW_HEIGHT/2;camera.left=-halfH*aspect;camera.right=halfH*aspect;camera.top=halfH;camera.bottom=-halfH;camera.updateProjectionMatrix();}
   new ResizeObserver(resize).observe(canvas);resize();
   function updatePlanetPositions(absoluteDay){
     const a=anglesAt(absoluteDay);for(const p of planets){const v=orbitalPosition(p,a[p.key]),o=planetMeshes[p.key];o.mesh.position.copy(v);o.label.position.copy(v).add(new THREE.Vector3(0,(p.visualRadius||p.radius*2)+40,0));captureFields[p.key].position.copy(v);if(p.key==='earth'){const cloud=o.mesh.getObjectByName('earth-cloud-layer');if(cloud)cloud.rotation.y+=.0009;}}
@@ -445,14 +634,14 @@ window.addEventListener('unhandledrejection', (event) => {
           else if(Math.min(d,closest)<zone*.9){$('targetStatus').textContent='Перелёт: скорость относительно '+targetName+' слишком высока ('+rv.toFixed(2)+'). Нужна тормозная коррекция.';}
         }
       }
-      if(p.key!==$('startPlanet').value&&d<(p.visualRadius||p.radius*2)+0.0002){finishFlight(false,'КА потерян: столкновение с планетой '+p.name+'. Для победы нужно войти в зону захвата на безопасной относительной скорости.');return true;}
+      if(p.key!==$('startPlanet').value&&d<(p.radius*2)+0.0002){finishFlight(false,'КА потерян: столкновение с планетой '+p.name+'. Для победы нужно войти в зону захвата на безопасной относительной скорости.');return true;}
     }
     return false;
   }
-  let cameraView='ship';const cameraOffset=new THREE.Vector3(0,80,180);let menuDay=0;
+  let cameraView='iso';const cameraOffset=new THREE.Vector3(0,80,180);let menuDay=0;
   function currentFocusPosition(){if(state.phase==='setup'&&(document.body.classList.contains('title-screen')||document.body.classList.contains('hangar-screen')))return null;if(state.cameraFocus==='free')return null;const day=(state.phase==='setup'||state.phase==='aiming')?+$('startDay').value:state.epochDay+state.time;if(state.cameraFocus==='target'){const tp=planets.find(p=>p.key===$('targetPlanet').value)||planets[3];return orbitalPosition(tp,tp.phase+meanMotion(tp)*day);}const q=(state.phase==='setup'||state.phase==='aiming')?state.ship||initialShip():state.ship;return new THREE.Vector3(q.x,q.y,q.z);}
-  function snapCameraToFocus(){const focus=currentFocusPosition();if(!focus)return;let offset=(state.phase==='setup'||state.phase==='aiming')?new THREE.Vector3(0,18,42):cameraOffset;if(cameraView==='top'){const L=Math.max(90,offset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,offset.length());offset.set(L,L*.025,0);}controls.target.copy(focus);camera.position.copy(focus).add(offset);controls.update();}
-  window.__solarSetPaused=value=>{state.paused=!!value;};window.__solarSetTimeScale=value=>{state.timeScale=Math.max(1,Number(value)||1);};window.__solarSetCameraMode=mode=>{cameraView=mode==='top'||mode==='side'?mode:'ship';state.cameraFocus='ship';const focus=currentFocusPosition();if(focus){let offset=cameraOffset.clone();if(cameraView==='top'){const L=Math.max(90,cameraOffset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,cameraOffset.length());offset.set(L,L*.025,0);}const dest=focus.clone().add(offset);const from=camera.position.clone(),targetFrom=controls.target.clone();let n=0;const animate=()=>{n++;const k=1-Math.pow(1-n/18,3);camera.position.copy(from).lerp(dest,k);controls.target.copy(targetFrom).lerp(focus,k);if(n<18)requestAnimationFrame(animate);};animate();}};window.__solarSetSensitivity=value=>{controls.rotateSpeed=Math.max(.2,Math.min(2,Number(value)||1));};
+  function snapCameraToFocus(){const focus=currentFocusPosition();if(!focus)return;let offset=(state.phase==='setup'||state.phase==='aiming')?new THREE.Vector3(0,18,42):cameraOffset;if(cameraView==='iso'){const L=Math.max(90,offset.length());offset.set(L*.58,L*.72,L*.58);}if(cameraView==='top'){const L=Math.max(90,offset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,offset.length());offset.set(L,L*.025,0);}controls.target.copy(focus);camera.position.copy(focus).add(offset);controls.update();}
+  window.__solarSetPaused=value=>{state.paused=!!value;};window.__solarSetTimeScale=value=>{state.timeScale=Math.max(1,Number(value)||1);};window.__solarSetCameraMode=mode=>{cameraView=mode==='top'||mode==='side'?mode:'iso';state.cameraFocus='ship';const focus=currentFocusPosition();if(focus){let offset=cameraOffset.clone();if(cameraView==='top'){const L=Math.max(90,cameraOffset.length());offset.set(0,L*Math.sin(THREE.MathUtils.degToRad(75)),L*Math.cos(THREE.MathUtils.degToRad(75)));}if(cameraView==='side'){const L=Math.max(90,cameraOffset.length());offset.set(L,L*.025,0);}const dest=focus.clone().add(offset);const from=camera.position.clone(),targetFrom=controls.target.clone();let n=0;const animate=()=>{n++;const k=1-Math.pow(1-n/18,3);camera.position.copy(from).lerp(dest,k);controls.target.copy(targetFrom).lerp(focus,k);if(n<18)requestAnimationFrame(animate);};animate();}};window.__solarSetSensitivity=value=>{controls.rotateSpeed=Math.max(.2,Math.min(2,Number(value)||1));};
 
   function loop(){requestAnimationFrame(loop);if(state.phase==='flying'&&!state.paused){const steps=Math.min(40,Math.round(state.timeScale*4));for(let i=0;i<steps;i++){state.previousShip={...state.ship};state.previousStep=STEP;if(state.time<3){const h=STEP/10;for(let j=0;j<10;j++)integrate(state.ship,h,state.time+j*h);}else integrate(state.ship,STEP,state.time);state.time+=STEP;if(checkPlanetCollision())break;if(Math.hypot(state.ship.x,state.ship.y,state.ship.z)>80000){finishFlight(false,'КА потерян: аппарат покинул пределы моделируемой системы.');break;}}state.trail.push({...state.ship});if(state.trail.length>4000)state.trail.shift();refreshTrail();updateHud();if(state.phase==='flying'&&state.time>+$('timeLimit').value)finishFlight(false,'КА потерян: время полёта истекло.');}else if(state.phase==='editing'&&state.bulletTime&&!state.paused){const h=STEP*.2;state.previousShip={...state.ship};state.previousStep=h;integrate(state.ship,h,state.time);state.time+=h;if(checkPlanetCollision()){}else if(Math.hypot(state.ship.x,state.ship.y,state.ship.z)>80000)finishFlight(false,'КА потерян: аппарат покинул пределы моделируемой системы.');state.trail.push({...state.ship});if(state.trail.length>4000)state.trail.shift();refreshTrail();updateHud();if(state.phase==='editing'&&state.time>+$('timeLimit').value)finishFlight(false,'КА потерян: время полёта истекло.');}
     if(state.phase==='setup'&&(document.body.classList.contains('title-screen')||document.body.classList.contains('hangar-screen')))menuDay+=.003;
@@ -469,8 +658,8 @@ window.addEventListener('unhandledrejection', (event) => {
   function showTab(which){$('setup-params').classList.toggle('hidden',which!=='params');$('impulse-controls').classList.toggle('hidden',which!=='impulse');$('paramsTab').classList.toggle('active',which==='params');$('impulseTab').classList.toggle('active',which==='impulse');}
   const dateToDay=value=>{const d=new Date(value+'T00:00:00Z'),epoch=Date.UTC(2026,0,1);return Math.max(0,Math.min(1000,Math.round((d.getTime()-epoch)/86400000)));};
   $('startDate').addEventListener('change',()=>{$('startDay').value=dateToDay($('startDate').value);state.epochDay=+$('startDay').value;if(state.phase==='setup')updatePrediction();});
-  const orbitRanges={mercury:[200,10000],venus:[200,10000],earth:[200,35786],mars:[200,17000],jupiter:[1000,500000],saturn:[1000,500000],uranus:[1000,300000],neptune:[1000,300000]};
-  function updateMissionOptions(){const start=$('startPlanet').value,target=$('targetPlanet');if(target.value===start){const next=planets.find(p=>p.key!==start);target.value=next.key;}const range=orbitRanges[start]||orbitRanges.earth,orbit=$('orbitAlt');orbit.min=range[0];orbit.max=range[1];orbit.step=range[0]>=1000?100:10;orbit.value=Math.min(range[1],Math.max(range[0],+$('orbitAlt').value));$('orbitAltVal').textContent=orbit.value;target.querySelectorAll('option').forEach(o=>o.disabled=o.value===start);if(state.phase==='setup')updatePrediction();}
+  const physicalRadii={mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:69911,saturn:58232,uranus:25362,neptune:24622};
+  function updateMissionOptions(){const start=$('startPlanet').value,target=$('targetPlanet');if(target.value===start){const next=planets.find(p=>p.key!==start);target.value=next.key;}const factor=(physicalRadii[start]||6371)/6371,orbit=$('orbitAlt'),low=Math.round(200*factor),gso=Math.round(35786*factor),high=orbit.selectedIndex===1;orbit.innerHTML='';[[low,'Низкая опорная орбита'],[gso,'ГСО (аналог)']].forEach(([value,label])=>{const option=document.createElement('option');option.value=String(value);option.textContent=label+' · '+value.toLocaleString('ru-RU')+' км';orbit.appendChild(option);});orbit.selectedIndex=high?1:0;$('orbitAltVal').textContent=orbit.value;target.querySelectorAll('option').forEach(o=>o.disabled=o.value===start);if(state.phase==='setup')updatePrediction();}
   $('startPlanet').addEventListener('change',()=>{updateMissionOptions();if(state.phase==='setup'){state.ship=initialShip();snapCameraToFocus();}const target=planets.find(p=>p.key===$('targetPlanet').value);if(target)$('missionTarget').textContent='ЦЕЛЬ · '+target.name.toUpperCase();});$('difficulty').addEventListener('change',updateMissionOptions);
   $('paramsTab').addEventListener('click',()=>showTab('params'));
   $('impulseTab').addEventListener('click',()=>{showTab('impulse');if(state.phase==='aiming'){$('trajectoryEditActions').classList.remove('hidden');$('applyImpulseBtn').textContent='Запустить КА';updatePrediction();}else if(state.phase==='flying'||state.phase==='editing'){$('setup-panel').classList.remove('hidden');state.phase='editing';$('trajectoryEditActions').classList.remove('hidden');const remaining=Math.max(0,state.fuel-state.totalDv);$('impulse').max=remaining.toFixed(2);$('impulse').value=Math.min(+$('impulse').value,remaining).toFixed(2);$('impulseVal').textContent=(+$('impulse').value).toFixed(2);$('fuelPreview').textContent=(+$('impulse').value).toFixed(2)+' ΔV';updatePrediction();}else{ $('trajectoryEditActions').classList.add('hidden');updatePrediction();}});

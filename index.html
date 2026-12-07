@@ -127,7 +127,7 @@
         <div class="row"><label for="targetPlanet">Планета назначения</label><select id="targetPlanet"><option value="mercury">Меркурий</option><option value="venus">Венера</option><option value="earth">Земля</option><option value="mars" selected>Марс</option><option value="jupiter">Юпитер</option><option value="saturn">Сатурн</option><option value="uranus">Уран</option><option value="neptune">Нептун</option></select></div>
         <div class="row"><label for="difficulty">Сложность</label><select id="difficulty"><option value="easy" selected>Лёгкий — сильная помощь</option><option value="medium">Средний — умеренная помощь</option><option value="hard">Сложный — без помощи</option></select></div>
         <div class="row"><label for="startDate">Дата старта</label><input type="date" id="startDate" value="2026-11-24" min="2026-01-01" max="2028-09-27"><span class="value">UTC</span></div><input type="hidden" id="startDay" value="327">
-        <div class="row"><label for="orbitAlt">Высота орбиты, км</label><input type="range" id="orbitAlt" min="200" max="35786" step="10" value="200"><span id="orbitAltVal" class="value">200</span></div>
+        <div class="row"><label for="orbitAlt">Высота орбиты, км</label><select id="orbitAlt"><option value="200">Низкая опорная орбита · 200 км</option><option value="35786">ГСО (аналог) · 35 786 км</option></select><span id="orbitAltVal" class="value">200</span></div>
         <div class="row"><label for="fuel">Запас топлива, ΔV</label><input type="range" id="fuel" min="2.50" max="100.00" step="0.25" value="7.50"><span id="fuelVal" class="value">7.50</span></div>
         <div class="row"><label for="timeLimit">Запас времени, дни</label><input type="range" id="timeLimit" min="100" max="12000" step="50" value="1500"><span id="timeLimitVal" class="value">1500</span></div>
         <p class="hint">Вращайте камеру мышью или одним пальцем, чтобы смотреть сверху, сбоку и снизу; колесо мыши или щипок двумя пальцами меняет масштаб. Планеты и корабль находятся в настоящем 3D-пространстве. Пунктир показывает численный прогноз с меняющейся гравитацией Солнца и планет; при запуске и настройке импульса время остановлено.</p>
@@ -171,26 +171,26 @@
   const canvas=document.getElementById('fallback-scene'),container=document.getElementById('scene-container');
   if(!canvas||!container)return;const ctx=canvas.getContext('2d');if(!ctx)return;
   const planets=[
-    {key:'mercury',name:'Меркурий',orbit:387,ecc:.2056,r:0.0426,color:'#aaa7a1',phase:.7,inc:7,node:48.3,gm:.00885},
-    {key:'venus',name:'Венера',orbit:723,ecc:.0068,r:0.101175,color:'#e6bd79',phase:2,inc:3.39,node:76.7,gm:.1304},
-    {key:'earth',name:'Земля',orbit:1000,ecc:.0167,r:0.213,color:'#3b9bfa',phase:0,inc:0,node:0,gm:.16},
-    {key:'mars',name:'Марс',orbit:1524,ecc:.0934,r:0.1065,color:'#e16c48',phase:2.5,inc:1.85,node:49.6,gm:.0171},
-    {key:'jupiter',name:'Юпитер',orbit:5204,ecc:.0489,r:1.065,color:'#d8ad83',phase:1,inc:1.3,node:100.5,gm:50.85},
-    {key:'saturn',name:'Сатурн',orbit:9533,ecc:.0565,r:1.065,color:'#dfcf9b',phase:2.9,inc:2.49,node:113.7,gm:15.23,ring:true},
-    {key:'uranus',name:'Уран',orbit:19190,ecc:.0457,r:0.852,color:'#83d9df',phase:1.4,inc:.77,node:74,gm:2.32},
-    {key:'neptune',name:'Нептун',orbit:30060,ecc:.0113,r:0.852,color:'#4777e8',phase:4.1,inc:1.77,node:131,gm:2.74}
+    {key:'mercury',name:'Меркурий',orbit:387,ecc:.2056,r:0.0852,color:'#aaa7a1',phase:.7,inc:7,node:48.3,gm:.0708},
+    {key:'venus',name:'Венера',orbit:723,ecc:.0068,r:0.20235,color:'#e6bd79',phase:2,inc:3.39,node:76.7,gm:1.0432},
+    {key:'earth',name:'Земля',orbit:1000,ecc:.0167,r:0.426,color:'#3b9bfa',phase:0,inc:0,node:0,gm:1.28},
+    {key:'mars',name:'Марс',orbit:1524,ecc:.0934,r:0.213,color:'#e16c48',phase:2.5,inc:1.85,node:49.6,gm:.1368},
+    {key:'jupiter',name:'Юпитер',orbit:5204,ecc:.0489,r:2.13,color:'#d8ad83',phase:1,inc:1.3,node:100.5,gm:406.8},
+    {key:'saturn',name:'Сатурн',orbit:9533,ecc:.0565,r:2.13,color:'#dfcf9b',phase:2.9,inc:2.49,node:113.7,gm:121.84,ring:true},
+    {key:'uranus',name:'Уран',orbit:19190,ecc:.0457,r:0.852,color:'#83d9df',phase:1.4,inc:.77,node:74,gm:18.56},
+    {key:'neptune',name:'Нептун',orbit:30060,ecc:.0113,r:0.852,color:'#4777e8',phase:4.1,inc:1.77,node:131,gm:21.92}
   ];
   const moons=[
-    {parent:'earth',name:'Луна',distance:6.43,size:0.0291,rate:.23,phase:.4,color:'#bfc4cc'},
-    {parent:'jupiter',name:'Ио',distance:14,size:0.0255,rate:.20,phase:0,color:'#e8d59a'},
-    {parent:'jupiter',name:'Европа',distance:18,size:0.0215,rate:.13,phase:1.7,color:'#d8c9ad'},
-    {parent:'jupiter',name:'Ганимед',distance:23,size:0.02575,rate:.085,phase:3.1,color:'#9e9585'},
-    {parent:'jupiter',name:'Каллисто',distance:29,size:0.0235,rate:.055,phase:4.4,color:'#817c78'},
-    {parent:'saturn',name:'Титан',distance:17,size:0.02575,rate:.075,phase:1.1,color:'#d6a65b'},
-    {parent:'saturn',name:'Рея',distance:12,size:0.016,rate:.12,phase:2.6,color:'#bcb9b1'},
-    {parent:'saturn',name:'Энцелад',distance:9.5,size:0.0115,rate:.17,phase:4.6,color:'#e9f1ef'},
-    {parent:'uranus',name:'Титания',distance:9,size:.35,rate:.09,phase:.7,color:'#c1d5d7'},
-    {parent:'neptune',name:'Тритон',distance:9,size:.4,rate:-.10,phase:2.2,color:'#c9d6e7'}
+    {parent:'earth',name:'Луна',distance:12.86,size:0.0582,rate:.23,phase:.4,color:'#bfc4cc'},
+    {parent:'jupiter',name:'Ио',distance:28,size:0.051,rate:.20,phase:0,color:'#e8d59a'},
+    {parent:'jupiter',name:'Европа',distance:36,size:0.043,rate:.13,phase:1.7,color:'#d8c9ad'},
+    {parent:'jupiter',name:'Ганимед',distance:46,size:0.0515,rate:.085,phase:3.1,color:'#9e9585'},
+    {parent:'jupiter',name:'Каллисто',distance:58,size:0.047,rate:.055,phase:4.4,color:'#817c78'},
+    {parent:'saturn',name:'Титан',distance:34,size:0.0515,rate:.075,phase:1.1,color:'#d6a65b'},
+    {parent:'saturn',name:'Рея',distance:24,size:0.032,rate:.12,phase:2.6,color:'#bcb9b1'},
+    {parent:'saturn',name:'Энцелад',distance:19,size:0.023,rate:.17,phase:4.6,color:'#e9f1ef'},
+    {parent:'uranus',name:'Титания',distance:18,size:.35,rate:.09,phase:.7,color:'#c1d5d7'},
+    {parent:'neptune',name:'Тритон',distance:18,size:.4,rate:-.10,phase:2.2,color:'#c9d6e7'}
   ];
   const bodyNames={mercury:'Меркурий',venus:'Венера',earth:'Земля',mars:'Марс',jupiter:'Юпитер',saturn:'Сатурн',uranus:'Уран',neptune:'Нептун'};
   planets.forEach(p=>p.name=bodyNames[p.key]);
@@ -216,9 +216,9 @@
       ['trajectory','elevation','tiltSlider'].forEach(id=>{const control=document.getElementById(id);if(control)control.disabled=critical;});
     }
     if(document.body.classList.contains('title-screen')||document.body.classList.contains('hangar-screen'))menuDay+=.003;const day=f&&f.launched?f.epochDay+f.time:(f&&f.aiming?f.epochDay:((+document.getElementById('startDay').value||0)+menuDay));
-    const cx=w*.5,cy=h*.52,scale=Math.min(w,h)/650*zoom/10;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-cx,-cy);{let focus=(f&&f.ship)?f.ship:(()=>{const start=planets.find(p=>p.key===document.getElementById('startPlanet').value)||planets[2],planetPos=posAt(start,day),radLen=Math.hypot(planetPos.x,planetPos.y,planetPos.z)||1,rad={x:planetPos.x/radLen,y:planetPos.y/radLen,z:planetPos.z/radLen},r=({mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:69911,saturn:58232,uranus:25362,neptune:24622}[start.key]*0.213/6371)+(+(document.getElementById('orbitAlt').value||200))*0.213/6371;return{x:planetPos.x+rad.x*r,y:planetPos.y+rad.y*r,z:planetPos.z+rad.z*r};})();if(window.__fallbackCameraFocus==='target'){const tp=planets.find(p=>p.key===document.getElementById('targetPlanet').value)||planets[3];focus=posAt(tp,day);}if(window.__fallbackCameraFocus!=='free'){const sp=project(focus.x,focus.y,focus.z,cx,cy);ctx.translate((cx-sp.x)/scale,(cy-sp.y)/scale);}}
+    const cx=w*.5,cy=h*.52,scale=Math.min(w,h)/650*zoom/10;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-cx,-cy);{let focus=(f&&f.ship)?f.ship:(()=>{const start=planets.find(p=>p.key===document.getElementById('startPlanet').value)||planets[2],planetPos=posAt(start,day),radLen=Math.hypot(planetPos.x,planetPos.y,planetPos.z)||1,rad={x:planetPos.x/radLen,y:planetPos.y/radLen,z:planetPos.z/radLen},r=({mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:69911,saturn:58232,uranus:25362,neptune:24622}[start.key]*0.426/6371)+(+(document.getElementById('orbitAlt').value||200))*0.426/6371;return{x:planetPos.x+rad.x*r,y:planetPos.y+rad.y*r,z:planetPos.z+rad.z*r};})();if(window.__fallbackCameraFocus==='target'){const tp=planets.find(p=>p.key===document.getElementById('targetPlanet').value)||planets[3];focus=posAt(tp,day);}if(window.__fallbackCameraFocus!=='free'){const sp=project(focus.x,focus.y,focus.z,cx,cy);ctx.translate((cx-sp.x)/scale,(cy-sp.y)/scale);}}
     planets.forEach(p=>{ctx.beginPath();for(let a=0;a<=Math.PI*2+.02;a+=.025){const phase=a+p.phase;const rr=p.orbit*(1-(p.ecc||0)*(p.ecc||0))/(1+(p.ecc||0)*Math.cos(phase));const inc=p.inc*Math.PI/180,node=p.node*Math.PI/180,x=rr*(Math.cos(node)*Math.cos(phase)-Math.sin(node)*Math.sin(phase)*Math.cos(inc)),y=rr*Math.sin(phase)*Math.sin(inc),z=rr*(Math.sin(node)*Math.cos(phase)+Math.cos(node)*Math.sin(phase)*Math.cos(inc)),pt=project(x,y,z,cx,cy);if(a===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);}ctx.strokeStyle=p.color+'70';ctx.lineWidth=.8;ctx.stroke();});
-    const sun=project(0,0,0,cx,cy);sphere(sun.x,sun.y,50.0,'#ffbf3f');
+    const sun=project(0,0,0,cx,cy);sphere(sun.x,sun.y,250.0,'#ffbf3f');
     const drawn=planets.map(p=>({...p,...project(...Object.values(posAt(p,day)),cx,cy)})).sort((a,b)=>a.depth-b.depth);
     drawn.forEach(p=>{const r=p.r*23.47;if(p.ring){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.28);ctx.strokeStyle='#d8c99c';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,r*1.55,r*.62,0,0,Math.PI*2);ctx.stroke();ctx.restore();}sphere(p.x,p.y,r,p.color);if(p.key==='earth'){ctx.fillStyle='#6dc76b';ctx.beginPath();ctx.ellipse(p.x-r*.1,p.y-r*.05,r*.36,r*.22,-.5,0,Math.PI*2);ctx.fill();}ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillStyle='#f1f3ff';ctx.fillText(p.name,p.x,p.y+r+14);});
     // Capture field outlines and a fixed marker on each planet's circular guide.
@@ -236,17 +236,17 @@
 // Native controls and a real numerical gravity simulation for browsers that cannot load Three.js.
 (function(){
   const $=id=>document.getElementById(id), fallback={launched:false,aiming:false,editing:false,paused:false,time:0,epochDay:300,timeScale:1,azimuth:0,elevation:0,fuel:7.5,used:0,charges:3,maxCharges:3,trail:[],prediction:[],ship:null};
-  window.__fallbackFlight=fallback;window.__solarSetPaused=value=>{fallback.paused=!!value;};window.__solarSetTimeScale=value=>{fallback.timeScale=Math.max(1,Number(value)||1);};const gmSun=100,earthGM=.16,earthRadius=0.1065,altScale=earthRadius/6371,dt=.02;
+  window.__fallbackFlight=fallback;window.__solarSetPaused=value=>{fallback.paused=!!value;};window.__solarSetTimeScale=value=>{fallback.timeScale=Math.max(1,Number(value)||1);};const gmSun=100,earthGM=.16,earthRadius=0.213,altScale=earthRadius/6371,dt=.02;
   const captureRadius=p=>p.r*25;
   const bodies=[
-    {key:'mercury',orbit:387,ecc:.2056,phase:.7,inc:7,node:48.3,gm:earthGM*.0553,r:0.0426},
-    {key:'venus',orbit:723,ecc:.0068,phase:2,inc:3.39,node:76.7,gm:earthGM*.815,r:0.101175},
-    {key:'earth',orbit:1000,ecc:.0167,phase:0,inc:0,node:0,gm:earthGM,r:earthRadius},
-    {key:'mars',orbit:1524,ecc:.0934,phase:2.5,inc:1.85,node:49.6,gm:earthGM*.107,r:0.05325},
-    {key:'jupiter',orbit:5204,ecc:.0489,phase:1,inc:1.3,node:100.5,gm:earthGM*317.8,r:0.1065},
-    {key:'saturn',orbit:9533,ecc:.0565,phase:2.9,inc:2.49,node:113.7,gm:earthGM*95.2,r:0.1065},
-    {key:'uranus',orbit:19190,ecc:.0457,phase:1.4,inc:.77,node:74,gm:earthGM*14.5,r:0.426},
-    {key:'neptune',orbit:30060,ecc:.0113,phase:4.1,inc:1.77,node:131,gm:earthGM*17.1,r:0.426}
+    {key:'mercury',orbit:387,ecc:.2056,phase:.7,inc:7,node:48.3,gm:earthGM*.0553*8,r:0.0852},
+    {key:'venus',orbit:723,ecc:.0068,phase:2,inc:3.39,node:76.7,gm:earthGM*.815*8,r:0.20235},
+    {key:'earth',orbit:1000,ecc:.0167,phase:0,inc:0,node:0,gm:earthGM*8,r:earthRadius*2},
+    {key:'mars',orbit:1524,ecc:.0934,phase:2.5,inc:1.85,node:49.6,gm:earthGM*.107*8,r:0.1065},
+    {key:'jupiter',orbit:5204,ecc:.0489,phase:1,inc:1.3,node:100.5,gm:earthGM*317.8*8,r:2.13},
+    {key:'saturn',orbit:9533,ecc:.0565,phase:2.9,inc:2.49,node:113.7,gm:earthGM*95.2*8,r:1.946},
+    {key:'uranus',orbit:19190,ecc:.0457,phase:1.4,inc:.77,node:74,gm:earthGM*14.5*8,r:0.852},
+    {key:'neptune',orbit:30060,ecc:.0113,phase:4.1,inc:1.77,node:131,gm:earthGM*17.1*8,r:0.822}
   ];
   const motion=p=>Math.sqrt(gmSun/(p.orbit*p.orbit*p.orbit));
   const bodyNames={mercury:'Меркурий',venus:'Венера',earth:'Земля',mars:'Марс',jupiter:'Юпитер',saturn:'Сатурн',uranus:'Уран',neptune:'Нептун'};
@@ -328,8 +328,8 @@
   $('timeLimit').addEventListener('input',()=>$('timeLimitVal').textContent=$('timeLimit').value);
   const dateToDay=value=>{const d=new Date(value+'T00:00:00Z'),epoch=Date.UTC(2026,0,1);return Math.max(0,Math.min(1000,Math.round((d.getTime()-epoch)/86400000)));};
   $('startDate').addEventListener('change',()=>{$('startDay').value=dateToDay($('startDate').value);if(!window.__solarModuleReady)refreshPrediction();});
-  const orbitRanges={mercury:[200,10000],venus:[200,10000],earth:[200,35786],mars:[200,17000],jupiter:[1000,500000],saturn:[1000,500000],uranus:[1000,300000],neptune:[1000,300000]};
-  function updateMissionOptions(){const start=$('startPlanet').value,target=$('targetPlanet');if(target.value===start){const next=bodies.find(p=>p.key!==start);target.value=next.key;}const range=orbitRanges[start]||orbitRanges.earth,orbit=$('orbitAlt');orbit.min=range[0];orbit.max=range[1];orbit.step=range[0]>=1000?100:10;orbit.value=Math.min(range[1],Math.max(range[0],+$('orbitAlt').value));$('orbitAltVal').textContent=orbit.value;$('targetPlanet').querySelectorAll('option').forEach(o=>o.disabled=o.value===start);if(!window.__solarModuleReady)refreshPrediction();}
+  const physicalRadii={mercury:2439.7,venus:6051.8,earth:6371,mars:3389.5,jupiter:69911,saturn:58232,uranus:25362,neptune:24622};
+  function updateMissionOptions(){const start=$('startPlanet').value,target=$('targetPlanet');if(target.value===start){const next=bodies.find(p=>p.key!==start);target.value=next.key;}const factor=(physicalRadii[start]||6371)/6371,orbit=$('orbitAlt'),low=Math.round(200*factor),gso=Math.round(35786*factor),high=orbit.selectedIndex===1;orbit.innerHTML='';[[low,'Низкая опорная орбита'],[gso,'ГСО (аналог)']].forEach(([value,label])=>{const option=document.createElement('option');option.value=String(value);option.textContent=label+' · '+value.toLocaleString('ru-RU')+' км';orbit.appendChild(option);});orbit.selectedIndex=high?1:0;$('orbitAltVal').textContent=orbit.value;$('targetPlanet').querySelectorAll('option').forEach(o=>o.disabled=o.value===start);if(!window.__solarModuleReady)refreshPrediction();}
   $('startPlanet').addEventListener('change',updateMissionOptions);$('difficulty').addEventListener('change',updateMissionOptions);
   $('targetPlanet').addEventListener('change',()=>{if(!window.__solarModuleReady)refreshPrediction();});
 
@@ -382,8 +382,7 @@
   });
 })();
 </script>
-<script src="ui-manager.js"></script>
-<script type="module" src="script.js"></script>
+<script src="script.js"></script>
 <script>
 (function(){
   const body=document.body,exit=document.getElementById('exitBtn'),launch=document.getElementById('launchBtn'),restart=document.getElementById('restartBtn');

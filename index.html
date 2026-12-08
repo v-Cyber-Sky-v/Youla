@@ -108,26 +108,6 @@
   <div id="scene-container" aria-label="Солнечная система">
     <canvas id="game" aria-label="Симуляция полёта в Солнечной системе"></canvas>
     <canvas id="fallback-scene" aria-label="Запасной вид Солнечной системы"></canvas>
-    <div id="impulse-gizmo" class="impulse-gizmo" hidden aria-label="Трёхэтапная настройка импульса">
-      <div class="gizmo-modebar" role="group" aria-label="Этап настройки импульса">
-        <button type="button" data-gizmo-select="azimuth" class="selected">1 · УГОЛ</button>
-        <button type="button" data-gizmo-select="elevation">2 · ВЫСОТА</button>
-        <button type="button" data-gizmo-select="magnitude">3 · ΔV</button>
-      </div>
-      <svg class="gizmo-rings" viewBox="0 0 180 180" aria-hidden="true">
-        <ellipse class="gizmo-hit" data-ring-mode="azimuth" cx="90" cy="90" rx="73" ry="73" />
-        <ellipse class="gizmo-hit" data-ring-mode="elevation" cx="90" cy="90" rx="73" ry="39" transform="rotate(-55 90 90)" />
-        <ellipse class="gizmo-track gizmo-azimuth" cx="90" cy="90" rx="73" ry="73" />
-        <ellipse class="gizmo-track gizmo-elevation" cx="90" cy="90" rx="73" ry="39" transform="rotate(-55 90 90)" />
-        <circle class="gizmo-center-halo" cx="90" cy="90" r="12" />
-        <path class="gizmo-center-cross" d="M79 90h22M90 79v22" />
-        <line id="gizmo-dv-line" class="gizmo-dv-line" x1="90" y1="90" x2="90" y2="90" />
-        <circle id="gizmo-az-marker" class="gizmo-marker gizmo-az-marker" cx="163" cy="90" r="4" />
-        <circle id="gizmo-el-marker" class="gizmo-marker gizmo-el-marker" cx="163" cy="90" r="4" />
-        <circle id="gizmo-dv-handle" class="gizmo-dv-handle" data-magnitude-start="true" cx="90" cy="90" r="9" />
-      </svg>
-      <div class="gizmo-readout" id="gizmo-readout">АЗИМУТ · 0°</div>
-    </div>
   </div>
   <p id="runtime-error" class="runtime-error" hidden>Загрузка 3D-сцены…</p>
 
@@ -170,7 +150,7 @@
         <div class="row"><label for="impulse">Величина, ΔV</label><input type="range" id="impulse" min="0.00" max="20.00" step="0.05" value="5.50"><span id="impulseVal" class="value">5.50</span></div>
         <div class="fuel-preview"><span>Расход при старте / коррекции</span><strong id="fuelPreview">5.50 ΔV</strong></div>
         <p id="targetStatus" class="hint">Крестик показывает положение выбранной планеты в момент ближайшего сближения по прогнозируемой траектории.</p>
-        <p id="impulseHint" class="hint">Настройте импульс в три шага: поверните первое кольцо для угла, второе — для наклона по высоте, затем выберите «ΔV» и потяните от центра корабля наружу. Чем дальше от центра, тем больше расход топлива; крайнее положение соответствует всему доступному запасу.</p>
+        <p id="impulseHint" class="hint">Зажмите корабль мышью или пальцем и потяните, чтобы задать вектор тяги. Колёсико меняет наклон; на телефоне используйте вертикальный ползунок. Пунктир показывает прогноз с учётом гравитации Солнца и планет.</p>
         <div id="trajectoryEditActions" class="edit-actions hidden"><button id="applyImpulseBtn" class="primary">Запустить КА</button><button id="cancelImpulseBtn">Продолжить без импульса</button></div>
       </section>
     </div>

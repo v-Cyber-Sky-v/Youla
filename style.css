@@ -420,38 +420,3 @@ body.game-screen.correction-mode #trajectoryEditActions button{min-height:40px!i
   body.game-screen.correction-mode #panel{left:8px!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;width:calc(100vw - 16px)!important;max-height:56dvh!important;padding:11px!important;}
   body.game-screen.correction-mode #impulse-controls .row{grid-template-columns:minmax(88px,.8fr) minmax(0,1.2fr) 34px!important;gap:5px!important;}
 }
-
-
-/* Three-stage impulse gizmo: slim crossed orbital rings centred on the spacecraft. */
-.impulse-gizmo{position:absolute;z-index:9;width:190px;height:218px;transform:translate(-50%,-50%);pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none;color:#dffaff;filter:drop-shadow(0 1px 5px rgba(0,0,0,.8));}
-.impulse-gizmo[hidden]{display:none!important}
-.gizmo-modebar{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:3px;border:1px solid rgba(175,232,255,.2);border-radius:5px;background:rgba(8,18,33,.62);backdrop-filter:blur(5px);pointer-events:auto;white-space:nowrap}
-.gizmo-modebar button{min-height:22px;height:22px;padding:2px 6px;border:1px solid transparent;border-radius:3px;background:transparent;color:rgba(222,241,255,.65);font-size:8px;line-height:1;letter-spacing:.035em;touch-action:manipulation}
-.gizmo-modebar button.selected{border-color:rgba(139,231,255,.55);background:rgba(65,173,208,.2);color:#fff}
-.gizmo-rings{position:absolute;left:5px;top:22px;width:180px;height:180px;overflow:visible;pointer-events:none}
-.gizmo-track{fill:none;stroke:rgba(164,230,255,.36);stroke-width:1.15;vector-effect:non-scaling-stroke;pointer-events:none}
-.gizmo-azimuth{stroke:rgba(117,226,255,.52)}
-.gizmo-elevation{stroke:rgba(205,180,255,.44)}
-.gizmo-hit{fill:none;stroke:rgba(255,255,255,.001);stroke-width:20;pointer-events:stroke;cursor:grab;touch-action:none}
-.gizmo-hit:active{cursor:grabbing}
-.impulse-gizmo[data-mode="azimuth"] .gizmo-azimuth{stroke:rgba(115,235,255,.95);stroke-width:1.7}
-.impulse-gizmo[data-mode="elevation"] .gizmo-elevation{stroke:rgba(221,196,255,.98);stroke-width:1.7}
-.impulse-gizmo[data-mode="magnitude"] .gizmo-center-halo{stroke:rgba(255,225,142,.95);fill:rgba(255,215,120,.14)}
-.gizmo-center-halo{fill:rgba(140,222,255,.1);stroke:rgba(215,247,255,.62);stroke-width:1.1;pointer-events:all;cursor:crosshair}
-.gizmo-center-cross{fill:none;stroke:rgba(235,250,255,.8);stroke-width:1.2;pointer-events:none}
-.gizmo-marker{stroke:#08131d;stroke-width:1;pointer-events:none}
-.gizmo-az-marker{fill:#7ceaff}
-.gizmo-el-marker{fill:#d3b5ff}
-.gizmo-dv-line{stroke:#ffd47b;stroke-width:1.8;stroke-dasharray:3 3;pointer-events:none}
-.gizmo-dv-handle{fill:rgba(255,211,117,.95);stroke:#fff0c7;stroke-width:1.1;cursor:grab;pointer-events:all;touch-action:none}
-.gizmo-readout{position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:3px 7px;border:1px solid rgba(175,232,255,.16);border-radius:3px;background:rgba(8,18,33,.66);color:rgba(238,249,255,.88);font-size:8px;letter-spacing:.08em;white-space:nowrap;pointer-events:none}
-.impulse-gizmo.is-dragging .gizmo-readout{border-color:rgba(255,218,137,.65);color:#fff1cb}
-@media(max-width:700px){
- .impulse-gizmo{width:166px;height:192px}
- .gizmo-modebar{gap:1px;padding:2px}
- .gizmo-modebar button{min-height:21px;height:21px;padding:2px 5px;font-size:7px}
- .gizmo-rings{left:-2px;top:18px;width:170px;height:170px}
- .gizmo-track{stroke-width:1.05}
- .gizmo-hit{stroke-width:24}
- .gizmo-readout{font-size:7px;padding:2px 5px}
-}

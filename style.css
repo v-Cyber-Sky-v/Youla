@@ -376,17 +376,191 @@ body.radiation-critical #hudAction{opacity:.42;filter:grayscale(1)}
 @media(max-width:700px){.tilt-control{gap:5px}.tilt-control .tilt-step{flex-basis:28px;width:32px;min-height:28px}}
 
 
-/* In-flight menu: a dedicated menu button, independent from the pause control. */
-.hud-top-left .hud-menu-btn{font-size:17px;line-height:1}
-.game-menu-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(6,2,16,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.game-menu-overlay[hidden]{display:none!important}
-.game-menu-card{width:min(340px,calc(100vw - 36px));padding:26px;background:rgba(25,11,48,.97);border:1px solid var(--sv-line);border-radius:8px;box-shadow:0 20px 70px rgba(0,0,0,.4);display:grid;gap:10px}
-.game-menu-card h2{margin:2px 0 10px;font-size:25px;font-weight:350;letter-spacing:.2em}
-.game-menu-card button{width:100%;min-height:44px}
-.game-menu-card .ghost-btn{background:rgba(255,255,255,.04)!important}
+/* SOLAR VOYAGE: Impulse correction UI & gimbal controls */
+body.game-screen.aiming-impulse #panel {
+  display: block !important;
+  position: fixed !important;
+  left: 18px !important;
+  bottom: 88px !important;
+  right: auto !important;
+  top: auto !important;
+  width: min(330px, calc(100vw - 36px)) !important;
+  max-height: 48vh !important;
+  overflow: auto !important;
+  padding: 16px !important;
+  background: rgba(25, 11, 48, 0.88) !important;
+  border: 1px solid var(--sv-line) !important;
+  border-radius: 7px !important;
+  backdrop-filter: blur(16px) !important;
+  pointer-events: auto !important;
+  z-index: 20 !important;
+}
+body.game-screen.aiming-impulse #setup-panel {
+  display: block !important;
+  pointer-events: auto !important;
+}
+body.game-screen.aiming-impulse #impulse-controls {
+  display: flex !important;
+  pointer-events: auto !important;
+}
+body.game-screen.aiming-impulse #trajectoryEditActions {
+  display: grid !important;
+  pointer-events: auto !important;
+}
+@media (max-width: 700px) {
+  body.game-screen.aiming-impulse #panel {
+    left: 9px !important;
+    bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+    width: min(295px, calc(100vw - 18px)) !important;
+    max-height: 40dvh !important;
+    padding: 12px !important;
+  }
+}
 
-/* Keep the WebGL drawing buffer aligned to the complete visible scene on desktop and mobile. */
-#scene-container{height:100vh;height:100dvh!important;min-height:100vh;min-height:100dvh}
-#scene-container #game,#scene-container #fallback-scene{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;display:block!important}
-@supports (height: 100svh){#scene-container{height:100svh!important;min-height:100svh}}
-@media(max-width:700px){.game-menu-overlay{padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}.game-menu-card{padding:22px}}
+
+#hudPause.selected {
+  background: rgba(255, 215, 121, 0.22) !important;
+  border-color: rgba(255, 215, 121, 0.65) !important;
+  color: #ffe8a3 !important;
+}
+
+
+/* Compact impulse slider-only card; white #hudAction handles launch & impulse */
+body.game-screen.aiming-impulse #impulseHeading,
+body.game-screen.aiming-impulse .fuel-preview,
+body.game-screen.aiming-impulse #targetStatus,
+body.game-screen.aiming-impulse #impulseHint,
+body.game-screen.aiming-impulse #trajectoryEditActions {
+  display: none !important;
+}
+
+body.game-screen.aiming-impulse #panel,
+body.game-screen #panel {
+  left: 12px !important;
+  right: auto !important;
+  bottom: 92px !important;
+  top: auto !important;
+  width: min(310px, calc(100vw - 24px)) !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 10px 12px !important;
+  background: rgba(25, 11, 48, 0.86) !important;
+  border: 1px solid var(--sv-line) !important;
+  border-radius: 8px !important;
+  backdrop-filter: blur(14px) !important;
+  z-index: 20 !important;
+}
+
+body.game-screen.aiming-impulse #impulse-controls {
+  gap: 0 !important;
+}
+
+body.game-screen.aiming-impulse #impulse-controls .row {
+  grid-template-columns: auto minmax(0, 1fr) 44px !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 700px) {
+  body.game-screen.aiming-impulse #panel,
+  body.game-screen #panel {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 8px 10px !important;
+  }
+  body.game-screen.aiming-impulse #impulse-controls .row {
+    grid-template-columns: auto minmax(0, 1fr) 40px !important;
+    gap: 6px !important;
+  }
+  body.game-screen.aiming-impulse #impulse-controls .row label {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  body.game-screen.aiming-impulse #impulse-controls .row input[type="range"] {
+    height: 28px !important;
+  }
+  body.game-screen.aiming-impulse #impulse-controls .range-nudge {
+    min-width: 24px !important;
+    width: 24px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    font-size: 14px !important;
+  }
+  body.game-screen.aiming-impulse #impulse-controls .row .value {
+    font-size: 11px !important;
+  }
+}
+
+
+/* Fix full-viewport 3D scene rendering without black band or clipping */
+html, body, #app {
+  width: 100% !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #120624 !important;
+}
+#scene-container {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  min-height: 100dvh !important;
+  border-radius: 0 !important;
+  background: radial-gradient(ellipse at 50% 45%, #251344 0%, #120624 55%, #090313 100%) !important;
+  z-index: 0 !important;
+  overflow: hidden !important;
+}
+#game, #fallback-scene {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+
+
+/* Full-viewport scene without clipping or horizontal seams */
+html, body, #app {
+  width: 100vw !important;
+  height: 100vh !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #120624 !important;
+}
+#scene-container {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  background: #120624 !important;
+  z-index: 0 !important;
+  overflow: visible !important;
+}
+#game {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  z-index: 1 !important;
+}
+#fallback-scene {
+  display: none !important;
+}
